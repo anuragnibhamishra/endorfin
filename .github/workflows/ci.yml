@@ -22,11 +22,12 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://endorfin:endorfin@localhost:5432/endorfin?schema=public
+      DATABASE_URL: postgresql://endorfin:endorfin@localhost:5432/endorfin_test?schema=public
       TEST_DATABASE_URL: postgresql://endorfin:endorfin@localhost:5432/endorfin_test?schema=public
       ACCESS_TOKEN_SECRET: integration-testing-secret-is-not-used-outside-ci
       COOKIE_SECURE: 'false'
       NODE_ENV: test
+      WEB_ORIGIN: http://127.0.0.1:4174
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,10 +35,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Generate Prisma client
+        run: npm run db:generate --workspace @endorfin/server
       - run: PGPASSWORD=endorfin psql -h localhost -U endorfin -d endorfin -c "CREATE DATABASE endorfin_test"
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      - name: Apply test database migrations
+        run: npm run db:deploy --workspace @endorfin/server
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium

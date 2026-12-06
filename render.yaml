@@ -38,7 +38,7 @@ services:
   - type: web
     name: endorfin-api
     runtime: node
-    buildCommand: npm ci --include=dev && npm run build --workspace @endorfin/server && npx sentry sourcemaps upload server/dist
+    buildCommand: npm ci --include=dev && npm run db:generate --workspace @endorfin/server && npm run build --workspace @endorfin/server && npx sentry sourcemaps upload server/dist
     preDeployCommand: npm run db:deploy --workspace @endorfin/server
     startCommand: npm run start --workspace @endorfin/server
     healthCheckPath: /health
@@ -55,7 +55,7 @@ services:
     name: endorfin-demo-cleanup
     runtime: node
     schedule: '0 * * * *'
-    buildCommand: npm ci && npm run db:generate --workspace @endorfin/server
+    buildCommand: npm ci --include=dev && npm run db:generate --workspace @endorfin/server
     startCommand: npm run demo:cleanup --workspace @endorfin/server
     envVars:
       - fromGroup: endorfin-production
