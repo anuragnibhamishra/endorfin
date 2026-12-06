@@ -153,7 +153,11 @@ test('provides an installable PWA shell and passes serious/critical axe checks',
     );
   }, manifest.icons);
   expect(iconChecks.every(Boolean)).toBe(true);
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15_000 });
   expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active))).toBe(
     true,
   );
