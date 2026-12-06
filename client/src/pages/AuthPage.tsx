@@ -1,0 +1,225 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { Field, Input } from '../components/ui/Field';
+import { useAuth } from '../context/AuthContext';
+import { navigateTo } from '../hooks/useBrowserRoute';
+import { loginFormSchema, registerFormSchema, zodFieldErrors } from '../schemas';
+import { useLanguage } from '../context/LanguageContext';
+import { Moon, Sun } from 'lucide-react';
+
+export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
+  const auth = useAuth();
+  const { t, setLanguage, hasLanguagePreference } = useLanguage();
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState('');
+  const authError = new URLSearchParams(window.location.search).get('authError');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+    try {
+      window.localStorage.setItem('endorfin:theme', dark ? 'dark' : 'light');
+    } catch {
+      // Keep the selected appearance for this visit if storage is unavailable.
+    }
+  }, [dark]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setSubmitError('');
+    try {
+      if (mode === 'login') {
+        const result = loginFormSchema.safeParse({ email, password });
+        if (!result.success) {
+          setErrors(zodFieldErrors(result.error));
+          return;
+        }
+        setErrors({});
+        await auth.login(result.data);
+      } else {
+        const result = registerFormSchema.safeParse({ email, password, displayName });
+        if (!result.success) {
+          setErrors(zodFieldErrors(result.error));
+          return;
+        }
+        setErrors({});
+        await auth.register(result.data);
+      }
+    } catch (error) {
+      setSubmitError(t(error instanceof Error ? error.message : 'Could not authenticate.'));
+    }
+  }
+
+  async function tryDemo() {
+    setSubmitError('');
+    try {
+      await auth.tryDemo();
+    } catch (error) {
+      setSubmitError(t(error instanceof Error ? error.message : 'Could not start the demo.'));
+    }
+  }
+
+  const otherMode = mode === 'login' ? 'register' : 'login';
+  return (
+    <main
+      className="relative flex min-h-[100dvh] items-center justify-center bg-neutral-50 px-4 py-20 dark:bg-neutral-950"
+      style={
+        dark
+          ? {
+              backgroundImage: "linear-gradient(rgba(10, 10, 16, 0.9), rgba(10, 10, 16, 0.9)), url('/loginBG.jpg')",
+              backgroundPosition: 'center',
+              backgroundSize: 'cover',
+              backgroundAttachment: 'fixed',
+            }
+          : undefined
+      }
+    >
+      <button
+        type="button"
+        onClick={() => setDark((value) => !value)}
+        aria-label={t(dark ? 'Switch to light mode' : 'Switch to dark mode')}
+        aria-pressed={dark}
+        className="absolute right-4 top-4 inline-flex h-10 items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+      >
+        {dark ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
+      </button>
+      {!hasLanguagePreference ? (
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="language-picker-title"
+          className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-6 shadow-xl dark:border-neutral-800 dark:bg-neutral-900 sm:p-8"
+        >
+          <p className="text-sm font-semibold tracking-tight text-pink-600 dark:text-pink-400">EndorFin</p>
+          <h1 id="language-picker-title" className="mt-3 text-xl font-semibold">
+            {t('Choose your language')}
+          </h1>
+          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+            {t('You can change this later in Settings.')}
+          </p>
+          <div className="mt-6 grid gap-3">
+            <Button variant="primary" className="w-full" onClick={() => setLanguage('en')}>
+              English
+            </Button>
+            <Button variant="secondary" className="w-full" onClick={() => setLanguage('hi')}>
+              हिन्दी
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <Card className="w-full max-w-md bg-neutral-900/10 p-6 sm:p-8">
+          <div className="mb-6 text-center">
+            <p className="text-sm font-semibold tracking-tight text-pink-600 dark:text-pink-400">EndorFin</p>
+            <h1 className="mt-2 text-xl font-semibold">
+              {t(mode === 'login' ? 'Welcome back' : 'Create your account')}
+            </h1>
+            <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+              {mode === 'login'
+                ? t('Sign in to continue to your finances.')
+                : t('Your financial data is private to your account.')}
+            </p>
+          </div>
+
+          <form onSubmit={submit} noValidate className="space-y-4">
+            {mode === 'register' && (
+              <Field label="Display name" htmlFor="auth-name" error={errors.displayName}>
+                <Input
+                  id="auth-name"
+                  autoComplete="name"
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                  invalid={!!errors.displayName}
+                  maxLength={40}
+                />
+              </Field>
+            )}
+            <Field label="Email" htmlFor="auth-email" error={errors.email}>
+              <Input
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                invalid={!!errors.email}
+                maxLength={320}
+              />
+            </Field>
+            <Field
+              label="Password"
+              htmlFor="auth-password"
+              error={errors.password}
+              hint={mode === 'register' ? 'Use at least 12 characters, including a letter and a number.' : undefined}
+            >
+              <Input
+                id="auth-password"
+                type="password"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                invalid={!!errors.password}
+                maxLength={128}
+              />
+            </Field>
+            {submitError && (
+              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                {submitError}
+              </p>
+            )}
+            {authError && (
+              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                {t(
+                  authError === 'google-unavailable'
+                    ? 'Google sign-in is not configured for this deployment.'
+                    : 'Google sign-in could not be completed. Try again or use your email and password.',
+                )}
+              </p>
+            )}
+            <Button type="submit" variant="primary" className="w-full" disabled={auth.isSubmitting}>
+              {auth.isSubmitting ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              disabled={auth.isSubmitting}
+              onClick={() => void tryDemo()}
+            >
+              Try demo
+            </Button>
+          </form>
+
+          <div className="my-4 flex items-center gap-3 text-xs text-neutral-400">
+            <span className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
+            <span>{t('or')}</span>
+            <span className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
+          </div>
+          <a
+            href="/api/v1/auth/google"
+            className="flex min-h-10 w-full items-center justify-center rounded-md border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800"
+          >
+            {t('Continue with Google')}
+          </a>
+
+          <p className="mt-5 text-center text-sm text-neutral-600 dark:text-neutral-400">
+            {t(mode === 'login' ? 'New to EndorFin?' : 'Already have an account?')}{' '}
+            <a
+              href={`/${otherMode}`}
+              onClick={(event) => {
+                event.preventDefault();
+                navigateTo(otherMode);
+              }}
+              className="font-medium text-pink-700 hover:underline dark:text-pink-400"
+            >
+              {t(mode === 'login' ? 'Create an account' : 'Sign in')}
+            </a>
+          </p>
+        </Card>
+      )}
+    </main>
+  );
+}

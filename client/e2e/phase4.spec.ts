@@ -1,0 +1,165 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import type { Page } from '@playwright/test';
+
+async function chooseEnglish(page: Page) {
+  const prompt = page.getByRole('dialog', { name: 'Choose your language' });
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole('button', { name: 'English', exact: true }).click();
+  await expect(prompt).toHaveCount(0);
+}
+
+async function chooseOption(page: Page, label: string, option: string) {
+  await page.getByRole('combobox', { name: label, exact: true }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
+async function register(page: Page) {
+  const email = `e2e-${randomUUID()}@endorfin.test`;
+  await page.goto('/register');
+  await chooseEnglish(page);
+  await page.getByLabel('Display name').fill('Playwright User');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('Playwright-Password-2026');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  return email;
+}
+
+async function getAppData(page: Page) {
+  return page.evaluate(async () => {
+    const response = await fetch('/api/v1/app-data');
+    if (!response.ok) throw new Error(`Could not load app data (${response.status}).`);
+    return response.json();
+  });
+}
+
+test('signs up and logs in using the existing session authentication', async ({ page }) => {
+  const email = await register(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('Playwright-Password-2026');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+});
+
+test('records a loan and a repayment', async ({ page }) => {
+  await register(page);
+  await page.getByRole('link', { name: 'Money Lent' }).click();
+  await page.getByRole('button', { name: 'Lend money' }).first().click();
+  await page.getByLabel('Lent to').fill('E2E Borrower');
+  await page.getByLabel('Principal (₹)').fill('2500');
+  await chooseOption(page, 'Interest', 'No interest');
+  await page.getByRole('button', { name: 'Add loan' }).click();
+  await expect(page.getByRole('button', { name: 'E2E Borrower' })).toBeVisible();
+
+  const row = page.getByRole('row').filter({ hasText: 'E2E Borrower' });
+  await row.getByRole('button', { name: 'Record payment received' }).click();
+  await page.getByLabel('Amount (₹)').fill('500');
+  await page.getByRole('button', { name: 'Save payment' }).click();
+
+  await expect
+    .poll(async () => {
+      const data = await getAppData(page);
+      return { loans: data.loans.length, payments: data.payments.length };
+    })
+    .toEqual({ loans: 1, payments: 1 });
+});
+
+test('creates a budget and shows its over-budget state', async ({ page }) => {
+  await register(page);
+  await page.getByRole('link', { name: 'Expenses' }).click();
+  await page.getByRole('button', { name: 'Add expense' }).first().click();
+  await page.getByLabel('Amount (₹)').fill('20');
+  await chooseOption(page, 'Category', 'Food');
+  await page.getByLabel('Description (optional)').fill('E2E over-budget expense');
+  await page.getByRole('button', { name: 'Add expense' }).last().click();
+
+  await page.getByRole('link', { name: 'Budgets' }).click();
+  await page.getByRole('button', { name: 'Add budget' }).first().click();
+  await chooseOption(page, 'Category', 'Food');
+  await page.getByLabel('Monthly limit (₹)').fill('10');
+  await page.getByRole('button', { name: 'Add budget' }).last().click();
+  await expect(page.getByText('Over budget', { exact: true })).toBeVisible();
+});
+
+test('creates a fresh seeded demo account', async ({ page }) => {
+  await page.goto('/login');
+  await chooseEnglish(page);
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+
+  await expect
+    .poll(async () => {
+      const data = await getAppData(page);
+      return { loans: data.loans.length, expenses: data.expenses.length, budgets: data.budgets.length };
+    })
+    .toEqual({ loans: 1, expenses: 2, budgets: 1 });
+});
+
+test('queues an expense offline and syncs it after reconnecting', async ({ page, context }) => {
+  await register(page);
+  await page.getByRole('link', { name: 'Expenses' }).click();
+  await context.setOffline(true);
+  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+  await page.getByRole('button', { name: 'Add expense' }).first().click();
+  await page.getByLabel('Amount (₹)').fill('12.50');
+  await page.getByLabel('Description (optional)').fill('Offline then synced');
+  await page.getByRole('button', { name: 'Add expense' }).last().click();
+
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith('endorfin:outbox:v1:'))
+          .some((key) => JSON.parse(localStorage.getItem(key) ?? '[]').length === 1),
+      ),
+    )
+    .toBe(true);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await context.setOffline(false);
+  await expect(page.getByRole('cell', { name: 'Offline then synced' })).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('endorfin:outbox:v1:'))))
+    .toBe(false);
+});
+
+test('provides an installable PWA shell and passes serious/critical axe checks', async ({ page }) => {
+  await page.goto('/login');
+  await chooseEnglish(page);
+
+  const manifestLink = await page.locator('link[rel="manifest"]').getAttribute('href');
+  expect(manifestLink).toBeTruthy();
+  const manifest = await page.evaluate(async (href) => {
+    const response = await fetch(href!);
+    if (!response.ok) throw new Error('The PWA manifest is unavailable.');
+    return response.json();
+  }, manifestLink);
+  expect(manifest.name).toBe('EndorFin');
+  expect(manifest.display).toBe('standalone');
+  expect(new URL(manifest.start_url, page.url()).origin).toBe(new URL(page.url()).origin);
+  expect(manifest.icons.some((icon: { sizes: string }) => icon.sizes === '192x192')).toBe(true);
+  expect(manifest.icons.some((icon: { sizes: string }) => icon.sizes === '512x512')).toBe(true);
+  const iconChecks = await page.evaluate(async (icons) => {
+    return Promise.all(
+      icons.map(async (icon: { src: string }) => {
+        const response = await fetch(new URL(icon.src, location.origin));
+        return response.ok && response.headers.get('content-type')?.includes('image/png');
+      }),
+    );
+  }, manifest.icons);
+  expect(iconChecks.every(Boolean)).toBe(true);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active))).toBe(
+    true,
+  );
+
+  const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(
+    accessibility.violations.filter((violation) => ['critical', 'serious'].includes(violation.impact ?? '')),
+  ).toEqual([]);
+});

@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-endorfin}
+      POSTGRES_USER: ${POSTGRES_USER:-endorfin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${PG_PORT:-5433}:5432"
+    volumes:
+      - endorfin-postgres:/var/lib/postgresql/data
+      - ./server/prisma/test-db-init.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-endorfin} -d ${POSTGRES_DB:-endorfin}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  server:
+    build: .
+    command: sh -c "npm run db:deploy --workspace @endorfin/server && npm run dev --workspace @endorfin/server"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-endorfin}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-endorfin}?schema=public
+      PORT: 3000
+      HOST: 0.0.0.0
+      WEB_ORIGIN: http://localhost:5173
+      COOKIE_SECURE: "false"
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET in .env}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-10m}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-14}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:3000/api/v1/auth/google/callback}
+      EMAIL_API_KEY: ${EMAIL_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      REMINDERS_WORKER_ENABLED: ${REMINDERS_WORKER_ENABLED:-false}
+      TEST_DATABASE_URL: postgresql://${POSTGRES_USER:-endorfin}:${POSTGRES_PASSWORD}@db:5432/endorfin_test?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+  client:
+    build: .
+    command: npm run dev --workspace @endorfin/client -- --host 0.0.0.0
+    environment:
+      VITE_API_PROXY_TARGET: http://server:3000
+    depends_on:
+      - server
+    ports:
+      - "5173:5173"
+
+volumes:
+  endorfin-postgres:

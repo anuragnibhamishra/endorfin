@@ -1,0 +1,17 @@
+{
+  "name": "@endorfin/shared",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schemas": "./src/schemas.ts",
+    "./date": "./src/date.ts",
+    "./finance": "./src/finance.ts",
+    "./timezone": "./src/timezone.ts",
+    "./reminder-candidates": "./src/reminder-candidates.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

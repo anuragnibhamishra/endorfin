@@ -1,0 +1,61 @@
+envVarGroups:
+  - name: endorfin-production
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: NODE_ENV
+        sync: false
+      - key: HOST
+        sync: false
+      - key: PORT
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: COOKIE_SECURE
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        sync: false
+      - key: ACCESS_TOKEN_TTL
+        sync: false
+      - key: REFRESH_TOKEN_DAYS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: EMAIL_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: REMINDERS_WORKER_ENABLED
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+services:
+  - type: web
+    name: endorfin-api
+    runtime: node
+    buildCommand: npm ci --include=dev && npm run build --workspace @endorfin/server && npx sentry sourcemaps upload server/dist
+    preDeployCommand: npm run db:deploy --workspace @endorfin/server
+    startCommand: npm run start --workspace @endorfin/server
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: endorfin-production
+      - key: SENTRY_AUTH_TOKEN
+        sync: false
+      - key: SENTRY_ORG
+        sync: false
+      - key: SENTRY_PROJECT
+        sync: false
+
+  - type: cron
+    name: endorfin-demo-cleanup
+    runtime: node
+    schedule: '0 * * * *'
+    buildCommand: npm ci && npm run db:generate --workspace @endorfin/server
+    startCommand: npm run demo:cleanup --workspace @endorfin/server
+    envVars:
+      - fromGroup: endorfin-production

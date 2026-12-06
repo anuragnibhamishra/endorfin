@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --chart-tooltip-surface: #ffffff;
+  --chart-tooltip-text: #171717;
+  --chart-tooltip-border: #e5e5e5;
+  --chart-tooltip-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --chart-expenses-text: #525252;
+  --chart-income: #ec4899;
+  --chart-income-active: #db2777;
+  --chart-expenses: #a3a3a3;
+  --chart-expenses-active: #737373;
+  --chart-grid: #e5e5e5;
+  --chart-axis: #a3a3a3;
+  --chart-axis-text: #737373;
+  --chart-value-text: #525252;
+  --chart-cursor: #f5f5f5;
+}
+
+html.dark {
+  --chart-tooltip-surface: #171717;
+  --chart-tooltip-text: #f5f5f5;
+  --chart-tooltip-border: #404040;
+  --chart-tooltip-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --chart-expenses-text: #d4d4d4;
+  --chart-income-active: #f472b6;
+  --chart-expenses: #525252;
+  --chart-expenses-active: #737373;
+  --chart-grid: #404040;
+  --chart-axis: #525252;
+  --chart-axis-text: #a3a3a3;
+  --chart-value-text: #d4d4d4;
+  --chart-cursor: #262626;
+}
+
+@layer base {
+  html {
+    @apply overflow-x-clip;
+    color-scheme: light;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  html[lang='hi'] {
+    font-family: 'Tiro Devanagari Hindi', 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0;
+  }
+  *,
+  *::before,
+  *::after {
+    font-family: inherit;
+    letter-spacing: inherit;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply overflow-x-clip bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
+  }
+  ::selection {
+    @apply bg-pink-500/30;
+  }
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@keyframes select-options-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.select-options {
+  transform-origin: top;
+  animation: select-options-in 120ms ease-out;
+}
+
+@keyframes date-calendar-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.date-calendar-open {
+  transform-origin: top;
+  animation: date-calendar-in 140ms ease-out both;
+}
+
+@keyframes date-calendar-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(0.25rem) scale(0.98);
+  }
+}
+
+.date-calendar-close {
+  transform-origin: top;
+  animation: date-calendar-out 140ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .select-options,
+  .date-calendar-open,
+  .date-calendar-close {
+    animation: none;
+  }
+}

@@ -1,0 +1,306 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Theme {
+  dark
+  light
+}
+
+enum TransactionKind {
+  income
+  expense
+}
+
+enum ExpenseCategory {
+  Food
+  Travel
+  Shopping
+  Bills
+  Education
+  Health
+  Others
+}
+
+enum PaymentMethod {
+  UPI
+  Cash
+  Card
+  BankTransfer @map("Bank transfer")
+}
+
+enum LoanDirection {
+  lent
+  borrowed
+}
+
+enum InterestType {
+  none
+  simple
+}
+
+enum RatePeriod {
+  monthly
+  quarterly
+  yearly
+}
+
+enum RepaymentKind {
+  principal
+  interest
+}
+
+enum SavingEntryType {
+  contribution
+  withdrawal
+}
+
+enum ReminderType {
+  principal
+  interest
+}
+
+enum ReminderChannel {
+  in_app
+  email
+}
+
+enum ReminderDeliveryStatus {
+  pending
+  sent
+  failed
+}
+
+model User {
+  id                  String               @id @default(uuid()) @db.Uuid
+  email               String               @db.VarChar(320)
+  emailNormalized     String               @unique @map("email_normalized") @db.VarChar(320)
+  passwordHash        String?              @map("password_hash")
+  googleSubject       String?              @unique @map("google_subject")
+  isDemo              Boolean              @default(false) @map("is_demo")
+  demoExpiresAt       DateTime?            @map("demo_expires_at") @db.Timestamptz(6)
+  displayName         String               @default("Guest") @map("display_name") @db.VarChar(40)
+  theme               Theme                @default(dark)
+  refreshSessions     RefreshSession[]
+  transactions        Transaction[]
+  loans               Loan[]
+  repayments          Repayment[]
+  budgets             Budget[]
+  savingsGoals        SavingsGoal[]
+  savingsEntries      SavingsEntry[]
+  reminderPreferences ReminderPreferences?
+  reminders           Reminder[]
+  loanShares          LoanShare[]
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([isDemo, demoExpiresAt])
+  @@map("users")
+}
+
+model RefreshSession {
+  id           String          @id @default(uuid()) @db.Uuid
+  userId       String          @map("user_id") @db.Uuid
+  tokenHash    String          @unique @map("token_hash")
+  familyId     String          @map("family_id") @db.Uuid
+  expiresAt    DateTime        @map("expires_at") @db.Timestamptz(6)
+  revokedAt    DateTime?       @map("revoked_at") @db.Timestamptz(6)
+  lastUsedAt   DateTime?       @map("last_used_at") @db.Timestamptz(6)
+  replacedById String?         @unique @map("replaced_by_id") @db.Uuid
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedBy   RefreshSession? @relation("RefreshRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces     RefreshSession? @relation("RefreshRotation")
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([userId, familyId])
+  @@index([expiresAt])
+  @@map("refresh_sessions")
+}
+
+model Transaction {
+  id            String           @id @default(uuid()) @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  kind          TransactionKind
+  occurredOn    DateTime         @map("occurred_on") @db.Date
+  amountPaise   BigInt           @map("amount_paise")
+  category      ExpenseCategory?
+  paymentMethod PaymentMethod?   @map("payment_method")
+  source        String?          @db.VarChar(80)
+  description   String           @default("") @db.VarChar(120)
+  note          String?          @db.VarChar(120)
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([id, userId])
+  @@index([userId, occurredOn(sort: Desc), id(sort: Desc)])
+  @@index([userId, kind, occurredOn(sort: Desc), id(sort: Desc)])
+  @@index([userId, category, occurredOn(sort: Desc)])
+  @@map("transactions")
+}
+
+model Loan {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  direction      LoanDirection
+  person         String        @db.VarChar(80)
+  principalPaise BigInt        @map("principal_paise")
+  startDate      DateTime      @map("start_date") @db.Date
+  interestType   InterestType  @map("interest_type")
+  ratePercent    Decimal       @map("rate_percent") @db.Decimal(20, 8)
+  ratePeriod     RatePeriod    @map("rate_period")
+  dueDate        DateTime?     @map("due_date") @db.Date
+  notes          String?       @db.VarChar(300)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repayments     Repayment[]
+  reminders      Reminder[]
+  shares         LoanShare[]
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([id, userId])
+  @@index([userId, direction, startDate(sort: Desc)])
+  @@index([userId, dueDate])
+  @@map("loans")
+}
+
+model LoanShare {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  loanId    String    @map("loan_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loan      Loan      @relation(fields: [loanId, userId], references: [id, userId], onDelete: Cascade)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([loanId, revokedAt])
+  @@index([expiresAt])
+  @@map("loan_shares")
+}
+
+model Repayment {
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  loanId      String        @map("loan_id") @db.Uuid
+  date        DateTime      @db.Date
+  kind        RepaymentKind
+  amountPaise BigInt        @map("amount_paise")
+  note        String?       @db.VarChar(120)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loan        Loan          @relation(fields: [loanId, userId], references: [id, userId], onDelete: Cascade)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([id, userId])
+  @@index([userId, loanId, date, id])
+  @@index([userId, date(sort: Desc), id(sort: Desc)])
+  @@map("repayments")
+}
+
+model Budget {
+  id         String          @id @default(uuid()) @db.Uuid
+  userId     String          @map("user_id") @db.Uuid
+  category   ExpenseCategory
+  limitPaise BigInt          @map("limit_paise")
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([userId, category])
+  @@unique([id, userId])
+  @@map("budgets")
+}
+
+model SavingsGoal {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  name        String         @db.VarChar(60)
+  targetPaise BigInt         @map("target_paise")
+  deadline    DateTime       @db.Date
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries     SavingsEntry[]
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([id, userId])
+  @@index([userId, deadline])
+  @@map("savings_goals")
+}
+
+model SavingsEntry {
+  id          String          @id @default(uuid()) @db.Uuid
+  userId      String          @map("user_id") @db.Uuid
+  goalId      String          @map("goal_id") @db.Uuid
+  date        DateTime        @db.Date
+  amountPaise BigInt          @map("amount_paise")
+  type        SavingEntryType
+  note        String?         @db.VarChar(120)
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal        SavingsGoal     @relation(fields: [goalId, userId], references: [id, userId], onDelete: Cascade)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([id, userId])
+  @@index([userId, goalId, date, id])
+  @@index([userId, date(sort: Desc), id(sort: Desc)])
+  @@map("savings_entries")
+}
+
+model ReminderPreferences {
+  userId       String   @id @map("user_id") @db.Uuid
+  timeZone     String   @default("Asia/Kolkata") @map("time_zone") @db.VarChar(100)
+  inAppEnabled Boolean  @default(true) @map("in_app_enabled")
+  emailEnabled Boolean  @default(false) @map("email_enabled")
+  leadDays     Int[]    @default([3, 0]) @map("lead_days")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("reminder_preferences")
+}
+
+model Reminder {
+  id          String             @id @default(uuid()) @db.Uuid
+  userId      String             @map("user_id") @db.Uuid
+  loanId      String             @map("loan_id") @db.Uuid
+  type        ReminderType
+  dueDate     DateTime           @map("due_date") @db.Date
+  leadDays    Int                @map("lead_days")
+  amountPaise BigInt             @map("amount_paise")
+  readAt      DateTime?          @map("read_at") @db.Timestamptz(6)
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loan        Loan               @relation(fields: [loanId, userId], references: [id, userId], onDelete: Cascade)
+  deliveries  ReminderDelivery[]
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([userId, loanId, type, dueDate, leadDays])
+  @@index([userId, readAt, dueDate])
+  @@map("reminders")
+}
+
+model ReminderDelivery {
+  id            String                 @id @default(uuid()) @db.Uuid
+  reminderId    String                 @map("reminder_id") @db.Uuid
+  channel       ReminderChannel
+  status        ReminderDeliveryStatus @default(pending)
+  attempts      Int                    @default(0)
+  nextAttemptAt DateTime?              @map("next_attempt_at") @db.Timestamptz(6)
+  sentAt        DateTime?              @map("sent_at") @db.Timestamptz(6)
+  lastError     String?                @map("last_error") @db.VarChar(500)
+  reminder      Reminder               @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([reminderId, channel])
+  @@index([status, nextAttemptAt])
+  @@map("reminder_deliveries")
+}

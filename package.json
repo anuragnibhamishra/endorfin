@@ -1,0 +1,42 @@
+{
+  "name": "endorfin-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @endorfin/client",
+    "build": "npm run build --workspace @endorfin/client && npm run build --workspace @endorfin/server",
+    "test": "npm run test:client && npm run test:server",
+    "test:client": "vitest run --config client/vite.config.ts",
+    "test:server": "node server/scripts/test.mjs",
+    "test:e2e": "npm run test:server && playwright test --config client/playwright.config.ts",
+    "audit:lighthouse": "lhci autorun --config=lighthouserc.cjs",
+    "loadtest": "node scripts/load-test.mjs",
+    "metrics": "node scripts/project-metrics.mjs",
+    "lint": "eslint client/src server/src shared/src",
+    "format": "prettier --write client server shared scripts docs package.json eslint.config.mjs prettier.config.mjs README.md CHANGELOG.md render.yaml vercel.json lighthouserc.cjs .github/workflows",
+    "format:check": "prettier --check client server shared scripts docs package.json eslint.config.mjs prettier.config.mjs README.md CHANGELOG.md render.yaml vercel.json lighthouserc.cjs .github/workflows",
+    "typecheck": "npm run typecheck --workspace @endorfin/client && npm run typecheck --workspace @endorfin/server",
+    "preview": "npm run preview --workspace @endorfin/client"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@lhci/cli": "^0.15.1",
+    "@playwright/test": "^1.65.2",
+    "@sentry/cli": "^4.6.0",
+    "autocannon": "^9.0.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.74.0",
+    "vite": "6.4.6",
+    "vitest": "4.1.12"
+  }
+}
