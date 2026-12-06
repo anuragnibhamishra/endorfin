@@ -44,7 +44,10 @@ jobs:
       - name: Apply test database migrations
         run: npm run db:deploy --workspace @endorfin/server
       - run: npm test
-      - run: npm run build
+      - name: Build production bundles
+        run: npm run build
+        env:
+          NODE_ENV: production
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - name: Upload Playwright failure artifacts

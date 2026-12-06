@@ -81,6 +81,14 @@ try {
     { VITE_API_PROXY_TARGET: apiTarget },
   );
   await waitFor(new URL('/login', baseURL).toString());
+  const serviceWorkerResponse = await fetch(new URL('/sw.js', baseURL));
+  const serviceWorkerContentType = serviceWorkerResponse.headers.get('content-type') ?? '';
+  if (!serviceWorkerResponse.ok || !serviceWorkerContentType.includes('javascript')) {
+    throw new Error(
+      `The production preview did not serve sw.js as JavaScript (status ${serviceWorkerResponse.status}, content-type ${serviceWorkerContentType || 'missing'}).`,
+    );
+  }
+  await serviceWorkerResponse.body?.cancel();
   console.log('E2E stack ready');
 } catch (error) {
   stopChildren();
