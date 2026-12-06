@@ -9,6 +9,7 @@ module.exports = {
       numberOfRuns: 3,
       settings: {
         onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
+        ...(process.env.CI ? { chromeFlags: '--no-sandbox --disable-dev-shm-usage' } : {}),
       },
     },
     assert: {
