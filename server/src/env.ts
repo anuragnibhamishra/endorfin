@@ -64,15 +64,29 @@ const envSchema = z
       }
 
       const databaseUrl = new URL(values.DATABASE_URL);
-      if (
-        (databaseUrl.protocol !== 'postgres:' && databaseUrl.protocol !== 'postgresql:') ||
-        databaseUrl.port !== '5432' ||
-        !databaseUrl.hostname.endsWith('.pooler.supabase.com') ||
-        databaseUrl.searchParams.get('sslmode') !== 'require'
-      ) {
+      const databaseUrlIssues: string[] = [];
+      if (databaseUrl.protocol !== 'postgres:' && databaseUrl.protocol !== 'postgresql:') {
+        databaseUrlIssues.push('protocol must be postgres or postgresql');
+      }
+      if (!databaseUrl.hostname.endsWith('.pooler.supabase.com')) {
+        databaseUrlIssues.push('host must be a Supabase Session pooler hostname ending in .pooler.supabase.com');
+      }
+      if (databaseUrl.port !== '5432') {
+        databaseUrlIssues.push('port must be 5432');
+      }
+      if (databaseUrl.searchParams.get('sslmode') !== 'require') {
+        databaseUrlIssues.push('sslmode must be require');
+      }
+      if (databaseUrl.searchParams.get('sslaccept') !== 'strict') {
+        databaseUrlIssues.push('sslaccept must be strict for Prisma certificate verification');
+      }
+      if (databaseUrl.searchParams.get('sslrootcert') !== '../certs/supabase-ca.crt') {
+        databaseUrlIssues.push('sslrootcert must be ../certs/supabase-ca.crt');
+      }
+      if (databaseUrlIssues.length > 0) {
         context.addIssue({
           code: 'custom',
-          message: 'Production DATABASE_URL must use the Supabase Session pooler on port 5432 with sslmode=require.',
+          message: `Production DATABASE_URL is invalid: ${databaseUrlIssues.join('; ')}.`,
           path: ['DATABASE_URL'],
         });
       }

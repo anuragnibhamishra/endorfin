@@ -415,6 +415,7 @@ describe('deployment probes', () => {
     expect(live.headers['content-security-policy']).toContain("default-src 'self'");
     expect(ready.status).toBe(200);
     expect(ready.body.status).toBe('ready');
+    expect(ready.body.reminderWorker.status).toBe(env.REMINDERS_WORKER_ENABLED ? 'starting' : 'disabled');
     expect(ready.headers['x-request-id']).toBeTruthy();
   });
 });

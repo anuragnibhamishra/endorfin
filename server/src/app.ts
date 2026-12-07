@@ -14,6 +14,7 @@ import { env } from './env.js';
 import { errorHandler } from './errors.js';
 import type { GoogleOAuthProvider } from './google-oauth.js';
 import { prisma } from './prisma.js';
+import { getReminderWorkerStatus } from './reminder-worker.js';
 import { registerReminderRoutes } from './reminders.js';
 import { registerResourceRoutes } from './resources.js';
 import { registerTransactionRoutes } from './transactions.js';
@@ -82,12 +83,12 @@ export async function createApp(options: { googleOAuthProvider?: GoogleOAuthProv
   app.get('/health', async () => ({ status: 'ok' }));
   app.get('/ready', async () => {
     await prisma.$queryRaw`SELECT 1`;
-    return { status: 'ready' };
+    return { status: 'ready', reminderWorker: { status: getReminderWorkerStatus() } };
   });
   app.get('/health/live', async () => ({ status: 'ok' }));
   app.get('/health/ready', async () => {
     await prisma.$queryRaw`SELECT 1`;
-    return { status: 'ready' };
+    return { status: 'ready', reminderWorker: { status: getReminderWorkerStatus() } };
   });
   await app.register(
     async (authApp) => registerAuthRoutes(authApp, { googleOAuthProvider: options.googleOAuthProvider }),

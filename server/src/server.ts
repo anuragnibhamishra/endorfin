@@ -11,8 +11,8 @@ const app = await createApp();
 let stopReminderWorker: (() => Promise<void>) | undefined;
 
 try {
-  if (env.REMINDERS_WORKER_ENABLED) stopReminderWorker = await startReminderWorker(app.log);
   await app.listen({ host: env.HOST, port: env.PORT });
+  if (env.REMINDERS_WORKER_ENABLED) stopReminderWorker = startReminderWorker(app.log);
 } catch (error) {
   app.log.error(error);
   await stopReminderWorker?.();

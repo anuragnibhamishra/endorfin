@@ -23,6 +23,7 @@ FROM node:22-alpine AS runtime
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV NODE_EXTRA_CA_CERTS=/app/server/certs/supabase-ca.crt
 
 RUN apk add --no-cache openssl libstdc++
 
@@ -31,6 +32,7 @@ COPY --from=build --chown=node:node /app/server/package.json ./server/package.js
 COPY --from=build --chown=node:node /app/server/node_modules ./server/node_modules
 COPY --from=build --chown=node:node /app/server/dist ./server/dist
 COPY --from=build --chown=node:node /app/server/prisma ./server/prisma
+COPY --from=build --chown=node:node /app/server/certs/supabase-ca.crt ./server/certs/supabase-ca.crt
 COPY --from=build --chown=node:node /app/shared/package.json ./shared/package.json
 COPY --from=build --chown=node:node /app/shared/dist ./shared/dist
 

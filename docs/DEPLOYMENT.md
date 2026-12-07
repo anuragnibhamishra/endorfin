@@ -26,13 +26,13 @@ The browser uses only the Vercel origin. Vercel rewrites `/api/*` to Render, so 
 
 Create a Supabase project and use its **Session pooler** connection string on port `5432` for `DATABASE_URL`. Do not use the Transaction pooler (normally port `6543`). Use the same Session pooler URL for the Fastify application, the Render pre-deploy migration, and pg-boss.
 
-Include TLS verification in the connection settings with `sslmode=require`, for example:
+Use `sslmode=require` to require TLS, and include Prisma's strict certificate settings so both Prisma Client and `prisma migrate deploy` verify the Supabase CA. The CA path is relative to the schema directory, `server/prisma/`:
 
 ```text
-postgresql://postgres.<project-ref>:<encoded-password>@<session-pooler-host>:5432/postgres?schema=public&sslmode=require
+postgresql://postgres.<project-ref>:<encoded-password>@<session-pooler-host>:5432/postgres?schema=public&sslmode=require&sslaccept=strict&sslrootcert=../certs/supabase-ca.crt
 ```
 
-Encode reserved characters in the password. Render runs `prisma migrate deploy` before deploying the API. Apply changes through reviewed Prisma migrations; do not run `prisma migrate dev` against production.
+Place the Supabase CA certificate at `server/certs/supabase-ca.crt`; Docker copies it to `/app/server/certs/supabase-ca.crt`. The Render blueprint currently uses its native Node runtime, so it sets `NODE_EXTRA_CA_CERTS` to `/opt/render/project/src/server/certs/supabase-ca.crt` (the source checkout path), not the Docker-only `/app` path. Prisma uses its own `sslaccept=strict` and `sslrootcert` URL settings because its native query engine does not use Node's extra CA store. Encode reserved characters in the password. Render runs `prisma migrate deploy` before deploying the API. Apply changes through reviewed Prisma migrations; do not run `prisma migrate dev` against production.
 
 ## Service environment
 
@@ -41,6 +41,7 @@ Set values in the hosting provider's environment settings; never commit producti
 | Service                     | Variable                                                          | Required value / purpose                                                                                                        |
 | --------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Render API and cleanup cron | `DATABASE_URL`                                                    | Supabase Session pooler on port 5432; include `sslmode=require`.                                                                |
+| Render API                  | `NODE_EXTRA_CA_CERTS`                                             | `/opt/render/project/src/server/certs/supabase-ca.crt`; Render's native Node runtime reads the CA from the source checkout.     |
 | Render API and cleanup cron | `NODE_ENV`                                                        | `production`.                                                                                                                   |
 | Render API and cleanup cron | `HOST`, `PORT`                                                    | `0.0.0.0`; use Render's assigned `PORT` (the app defaults to 3000 locally).                                                     |
 | Render API and cleanup cron | `WEB_ORIGIN`                                                      | Exact HTTPS origin of the Vercel production site, no path or trailing slash.                                                    |
@@ -56,7 +57,7 @@ Set values in the hosting provider's environment settings; never commit producti
 | Vercel production build     | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_CLIENT_PROJECT`        | Enables the Vite Sentry plugin to upload client source maps.                                                                    |
 | Vercel production build     | `VITE_API_PROXY_TARGET`                                           | Not needed in production; used only by local Vite dev/preview servers.                                                          |
 
-The Render cleanup cron uses the same production database and authentication environment group as the API. It runs hourly and removes expired demo accounts. The API's `/health` endpoint is a liveness probe; `/ready` and `/health/ready` also check database connectivity.
+The Render cleanup cron uses the same production database and authentication environment group as the API. It runs hourly and removes expired demo accounts. The API's `/health` endpoint is a liveness probe; `/ready` and `/health/ready` also check database connectivity and report the reminder worker state (`disabled`, `starting`, `running`, `retrying`, or `stopped`). A worker startup error is reported to Sentry and retried with exponential backoff up to 60 seconds; it does not prevent the API from starting or make readiness fail.
 
 For local Docker Compose, `.env.example` also defines `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `PG_PORT` for the local database; `TEST_DATABASE_URL` for isolated integration/E2E tests; `SEED_USER_EMAIL` and `SEED_USER_PASSWORD` for the manual seed; and `VITE_API_PROXY_TARGET` for the local Vite proxy. Local development uses `NODE_ENV=development`, `WEB_ORIGIN=http://localhost:5173`, and `COOKIE_SECURE=false`. Optional local OAuth, email, reminders, and Sentry values use the same names as the production table.
 
