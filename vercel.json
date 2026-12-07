@@ -5,7 +5,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://endorfin-api.onrender.com/api/:path*"
+      "destination": "https://endorfin-e5zs.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
