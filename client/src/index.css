@@ -40,7 +40,7 @@ html.dark {
     @apply overflow-x-clip;
     color-scheme: light;
     font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
   }
   html[lang='hi'] {
     font-family: 'Tiro Devanagari Hindi', 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif;
