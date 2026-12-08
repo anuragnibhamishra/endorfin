@@ -66,19 +66,27 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   const otherMode = mode === 'login' ? 'register' : 'login';
   return (
-    <main
-      className="relative flex min-h-[100dvh] items-center justify-center bg-neutral-50 px-4 py-20 dark:bg-neutral-950"
-      style={
-        dark
-          ? {
-              backgroundImage: "linear-gradient(rgba(10, 10, 16, 0.9), rgba(10, 10, 16, 0.9)), url('/loginBG.jpg')",
-              backgroundPosition: 'center',
-              backgroundSize: 'cover',
-              backgroundAttachment: 'fixed',
-            }
-          : undefined
-      }
-    >
+    <main className="relative isolate flex min-h-[100dvh] items-center justify-center bg-neutral-50 px-4 py-20 dark:bg-neutral-950">
+      {dark && (
+        <>
+          <picture aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
+            <source srcSet="/loginBG.webp" type="image/webp" />
+            <img
+              src="/loginBG.jpg"
+              alt=""
+              loading="eager"
+              fetchPriority="low"
+              decoding="async"
+              className="h-full w-full object-cover object-center"
+            />
+          </picture>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 -z-10"
+            style={{ backgroundColor: 'rgba(10, 10, 16, 0.9)' }}
+          />
+        </>
+      )}
       <button
         type="button"
         onClick={() => setDark((value) => !value)}
@@ -113,6 +121,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </section>
       ) : (
         <Card className="w-full max-w-md bg-neutral-900/10 p-6 sm:p-8">
+          {auth.error && (
+            <div role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">
+              <p>{t('Could not verify your existing session. You can still sign in.')}</p>
+              <button type="button" className="mt-1 font-medium underline" onClick={() => void auth.retry()}>
+                {t('Retry session check')}
+              </button>
+            </div>
+          )}
           <div className="mb-6 text-center">
             <p className="text-sm font-semibold tracking-tight text-pink-600 dark:text-pink-400">EndorFin</p>
             <h1 className="mt-2 text-xl font-semibold">

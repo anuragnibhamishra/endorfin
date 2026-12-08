@@ -47,6 +47,20 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>,
 );
 
+const googleFonts = document.getElementById('google-fonts');
+if (googleFonts instanceof HTMLLinkElement) {
+  const activateGoogleFonts = () => {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        googleFonts.rel = 'stylesheet';
+        googleFonts.removeAttribute('as');
+      });
+    });
+  };
+  if (document.readyState === 'complete') activateGoogleFonts();
+  else window.addEventListener('load', activateGoogleFonts, { once: true });
+}
+
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error: unknown) => {

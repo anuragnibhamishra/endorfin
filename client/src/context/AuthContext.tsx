@@ -49,7 +49,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return null;
       }
     },
-    onSuccess: (user) => {
+    onSuccess: async (user) => {
+      await queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEY });
       queryClient.setQueryData(AUTH_QUERY_KEY, user);
       if (!user) queryClient.removeQueries({ queryKey: ['app-data'] });
     },

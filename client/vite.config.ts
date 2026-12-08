@@ -37,13 +37,6 @@ export default defineConfig({
   },
   build: {
     sourcemap: true,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          return id.includes('/node_modules/recharts/') ? 'charts' : undefined;
-        },
-      },
-    },
   },
   test: {
     environment: 'node',

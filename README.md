@@ -1,153 +1,112 @@
 # EndorFin
 
-[![CI](https://github.com/OWNER/REPOSITORY/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPOSITORY/actions/workflows/ci.yml)
-[![Deploy](https://github.com/OWNER/REPOSITORY/actions/workflows/deploy.yml/badge.svg)](https://github.com/OWNER/REPOSITORY/actions/workflows/deploy.yml)
+> Personal finance tracker for the money people actually owe each other: lending, borrowing, interest, budgets and savings, built as an offline-first PWA.
 
-A personal finance tracker for loans, repayments, expenses, budgets, savings goals and transactions. The React client talks to a user-scoped Fastify API backed by PostgreSQL.
+![CI](https://github.com/anuragnibhamishra/endorfin/actions/workflows/ci.yml/badge.svg)
 
-Stack: React 18 · TypeScript · Vite · Tailwind CSS 3 · TanStack Query · Zod · Recharts · Fastify · Prisma · PostgreSQL.
+**[Live demo](https://endorfin-blue.vercel.app)** · **[Case study](docs/CASE_STUDY.md)** · **[Key decisions](docs/DECISIONS.md)** · **[2-min video](VIDEO_URL)**
 
-Replace `OWNER/REPOSITORY` in the badges with the GitHub repository coordinates.
+![Dashboard](docs/images/dashboard.png)
+
+## Why I built it
+
+[2-3 honest sentences about your own accountability problem and why existing apps didn't fit.]
+
+## Try it
+
+Click **Try demo** for a pre-filled account. The free server may need up to a minute to wake on the first visit. Demo data is deleted after 24 hours; please don't enter real information.
+
+## Features
+
+- Money lent and borrowed with simple or compound interest and partial repayments
+- Budgets with on-track / near-limit / over-budget states
+- Savings goals with progress and deposit history
+- Shareable, expiring loan statements (read-only link + PDF)
+- Offline-first: add data without a connection, it syncs when you're back
+- Reminders (in-app and email) for upcoming dues
+- Email/password and Google sign-in, installable PWA
+- [languages supported]
 
 ## Screenshots
 
-| Dashboard                                                  | Loans                                                  |
-| ---------------------------------------------------------- | ------------------------------------------------------ |
-| _Screenshot placeholder: `docs/screenshots/dashboard.png`_ | _Screenshot placeholder: `docs/screenshots/loans.png`_ |
-
-| Expenses and budgets                                     | Mobile PWA                                              |
-| -------------------------------------------------------- | ------------------------------------------------------- |
-| _Screenshot placeholder: `docs/screenshots/budgets.png`_ | _Screenshot placeholder: `docs/screenshots/mobile.png`_ |
+| Dashboard                      | Budgets                      | Offline sync                 |
+| ------------------------------ | ---------------------------- | ---------------------------- |
+| ![](docs/images/dashboard.png) | ![](docs/images/budgets.png) | ![](docs/images/offline.png) |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Browser["Browser / PWA"]
-  Vercel["Vercel: React SPA and /api/* rewrite"]
-  Render["Render: Fastify API"]
-  Database["Supabase PostgreSQL Session pooler"]
-  Jobs["pg-boss reminders and demo cleanup"]
-
-  Browser -->|"SPA, service worker"| Vercel
-  Browser -->|"/api/* with first-party session cookies"| Vercel
-  Vercel -->|rewrite| Render
-  Render -->|Prisma over TLS| Database
-  Jobs -->|PostgreSQL| Database
+  U[Browser: React PWA, service worker, offline outbox] -->|HTTPS| V[Vercel: static app + /api rewrite]
+  V -->|/api/*| R[Render: Fastify API + job worker]
+  R -->|Prisma over verified TLS| S[(Supabase Postgres)]
+  R --> E[Email provider]
+  R --> G[Google OAuth]
+  U -.errors.-> T[Sentry]
+  R -.errors.-> T
 ```
 
-In production the browser uses the Vercel origin for both the app and API requests. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for request flow, environment variables, OAuth redirects, provider setup, CI, and production deployment.
+## Tech stack
 
-## Setup
+| Area     | Tools                                                                  |
+| -------- | ---------------------------------------------------------------------- |
+| Frontend | React, TypeScript, Vite, Tailwind, TanStack Query                      |
+| Backend  | Fastify, Prisma, PostgreSQL, Zod, pg-boss                              |
+| Auth     | Argon2id, rotating refresh sessions, Google OAuth                      |
+| Quality  | Vitest, Supertest, Playwright, axe-core, Lighthouse CI, GitHub Actions |
+| Ops      | Docker, Vercel, Render, Supabase, Sentry                               |
 
-Requires Node.js 22 and Docker Compose.
+## Engineering highlights
+
+- **Money as integer paise** (BIGINT): no floating-point drift.
+- **Interest computed from events** by tested pure functions, never stored as derived totals.
+- **User-scoped queries everywhere**, with an integration suite proving one user can't read, edit or delete another's data.
+- **Idempotent offline outbox**: client-generated IDs and version checks prevent duplicates and silent overwrites.
+- **Fail-fast config**: environment validated at startup; production refuses unsafe settings.
+- **Verified TLS** to the database, with a pinned CA instead of disabling certificate checks.
+
+## Testing & quality
+
+| Check                    | Result                                                             |
+| ------------------------ | ------------------------------------------------------------------ |
+| Unit + integration tests | [N] passing                                                        |
+| End-to-end (Playwright)  | [N] flows                                                          |
+| Accessibility (axe)      | no serious/critical violations                                     |
+| Lighthouse (mobile)      | Performance [x] · Accessibility [x] · Best Practices [x] · SEO [x] |
+
+## Run locally
 
 ```bash
+git clone https://github.com/anuragnibhamishra/endorfin.git && cd endorfin
+cp .env.example .env        # fill in values, see table below
+docker compose up -d        # PostgreSQL
 npm ci
-Copy-Item .env.example .env
+npm run db:deploy --workspace @endorfin/server
+npm run dev
 ```
 
-Before starting, replace `ACCESS_TOKEN_SECRET` with a private random value of at least 32 characters and set a private `SEED_USER_PASSWORD` of at least 12 characters in `.env`. Then start the database, API and web client with one command:
+[Match every command to your real scripts.]
 
-```bash
-docker compose up --build
-```
+## Environment variables
 
-Google sign-in is optional. To enable it, create a Google OAuth 2.0 Web application credential, add its client ID and secret to `.env`, and register the exact redirect URI in Google Cloud Console (locally: `http://localhost:3000/api/v1/auth/google/callback`). A verified Google email matching an existing account links that Google identity to the existing account; otherwise a Google-only account is created.
+| Variable                                                         | Purpose |
+| ---------------------------------------------------------------- | ------- |
+| [copy each row from `.env.example`, with a one-line description] |         |
 
-The client is at `http://localhost:5173`, the API at `http://localhost:3000`, Swagger UI at `http://localhost:3000/docs`, and PostgreSQL at `localhost:55432`. After startup, load the configured demo account and realistic sample records with:
+## Deployment
 
-```bash
-docker compose exec server npm run db:seed --workspace @endorfin/server
-```
+Vercel (frontend, `/api` rewrite) → Render (Docker API) → Supabase (Postgres, session pooler). See `docs/DEPLOYMENT.md`.
 
-Scripts:
+## Known limitations
 
-```bash
-npm run build          # production client and server builds
-npm run typecheck       # strict TypeScript checks
-npm test                # client tests plus server integration tests
-npm run test:client     # frontend-only tests
-npm run test:server     # migrates and tests TEST_DATABASE_URL
-npm run test:e2e        # Playwright against the local built client and API
-npm run audit:lighthouse # Lighthouse budgets and report
-npm run loadtest        # small local-only read endpoint load test
-npm run metrics         # actual test, endpoint, and domain-line counts
-npm run lint            # ESLint
-npm run format          # Prettier
-npm run format:check
-```
+- Free-tier hosting: first request after idle can be slow.
+- Reminder emails reach verified recipients only until a sending domain is configured.
+- [anything else that's true]
 
-Server integration tests require the Compose PostgreSQL service and its separate `endorfin_test` database. A fresh Compose database creates both application and test databases.
+## Roadmap
 
-## Reminders
+[3-4 honest next steps.]
 
-In-app reminders are stored per user and use the `Asia/Kolkata` timezone by default. The PostgreSQL-backed pg-boss worker is disabled by default; set `REMINDERS_WORKER_ENABLED=true` in `.env` and restart the server to enable scheduled scans. Scans run hourly so each user's due date is evaluated on their local calendar day; reminder and delivery uniqueness prevents duplicate notifications.
+## Author
 
-Email delivery is optional. Configure both `EMAIL_API_KEY` (Resend API key) and `EMAIL_FROM` in `.env`; the Settings page then enables the per-user email toggle. To run a scan manually:
-
-```bash
-docker compose exec server npm run reminders:run --workspace @endorfin/server
-```
-
-Routes use clean browser paths (`/dashboard`, `/lent`, `/borrowed`, `/expenses`, `/budgets`, `/savings`, `/transactions`, `/settings`). Vite development and preview servers use SPA fallback for direct nested-route loads; configure the same `index.html` fallback when deploying to another static host.
-
-## Features
-
-| Page                        | What it does                                                                                                                                                                                     |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Dashboard                   | Totals lent/borrowed, receivables/payables, spending this month, savings, net interest, net position, income vs expenses (6 months), category breakdown, recent transactions, upcoming reminders |
-| Money Lent / Money Borrowed | Add people, principal, date, interest rate and period; record principal and interest payments separately; per-loan details with payment history and a month-by-month interest ledger             |
-| Expenses                    | Add/edit/delete, filter by category, date range and text                                                                                                                                         |
-| Budgets                     | Monthly limit per category for any of the last 12 months, with On track / Near limit (80%+) / Over budget states                                                                                 |
-| Savings                     | Goals with target and deadline, contributions and withdrawals, progress and suggested monthly amount                                                                                             |
-| Transactions                | One history of everything, filter by type, category, date and search; edit or delete any row                                                                                                     |
-| Settings                    | Display name, theme, JSON export/import, sample data, erase all                                                                                                                                  |
-
-## How the numbers work
-
-Nothing is stored as a running total. Balances, interest and status are recalculated from the records every time.
-
-- Monetary values are stored as integer paise. Forms accept rupees and formatting converts paise back to rupees at the UI boundary.
-- **Principal and interest are separate records.** A payment is either `principal` or `interest`. Principal payments reduce what is owed; interest payments never do.
-- **Simple interest** accrues on the principal outstanding. When a principal payment is made, interest from that date runs on the smaller balance.
-- **Interest period.** Enter the rate per month, quarter or year; it is converted to a monthly rate internally (12% per year = 1% per month).
-- **Months** are calendar months from the start date (1 Jan → 1 Feb is one month). Leftover days count as a fraction of a 30-day month.
-- **Monthly interest ledger.** Each month shows interest due; interest payments are applied to the oldest unpaid month first. The month in progress shows its full-month amount as the next payment.
-- **Status.** _Paid_: no principal outstanding and interest settled (within 50 paise). _Overdue_: a completed month's interest is unpaid, or the principal due date has passed. _Partially paid_: some payments recorded. _Pending_: nothing recorded yet.
-- **Receivables / payables** = outstanding principal + interest accrued but not yet paid.
-- **Net position** = savings + receivables − payables.
-- **Income vs expenses chart** includes interest received as income and interest paid as spending. The Expenses and Budgets pages only use expense entries.
-- Income is recorded from **Transactions → Add income**.
-
-## Data and privacy
-
-User data is stored in PostgreSQL and every data query is scoped to the authenticated user. Monetary values are integer paise in the database; the API serializes PostgreSQL `BIGINT` paise as decimal strings, and the client validates and converts safe-range values at its API boundary. Use **Settings → Export** for a versioned JSON backup. A Phase 1 backup can be imported transactionally only into an empty account; relationships are checked and record IDs are remapped by the server.
-
-The web manifest and service worker remain for the client shell; authenticated data operations require the API connection.
-
-## Project structure
-
-```
-client/
-  src/
-    domain/                pure integer-paise financial calculations
-    repositories.ts        repository contracts and API adapters
-    schemas.ts             form and API response validation
-    context/, hooks/       app state, auth, browser routing, delete flows
-    components/, pages/    existing UI
-shared/
-  src/schemas.ts           shared backup, API and record Zod schemas
-server/
-  prisma/                  PostgreSQL schema, migrations and seed
-  src/                     Fastify API and integration tests
-  scripts/                 database-backed test runner
-.github/workflows/ci.yml   lint, format, typecheck, test, and build
-```
-
-## Phase 4 documents
-
-- [Deployment guide](docs/DEPLOYMENT.md)
-- [Key decisions](docs/DECISIONS.md) (headings reserved for project-owner notes)
-- [Case study skeleton](docs/CASE_STUDY.md)
-- [Measured performance](docs/PERFORMANCE.md)
+[Anurag Mishra] · [LinkedIn] · [Email]
