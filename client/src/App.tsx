@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ReactElement } from 'react';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
 import { useAuth } from './context/AuthContext';
@@ -12,6 +12,10 @@ const AuthenticatedApp = lazy(() =>
 const ShareStatementPage = lazy(() =>
   import('./pages/ShareStatementPage').then((module) => ({ default: module.ShareStatementPage })),
 );
+
+function SentryTestError(): ReactElement {
+  throw new Error('Deliberate client-side Sentry test error');
+}
 
 export default function App() {
   const route = useBrowserRoute();
@@ -32,6 +36,10 @@ export default function App() {
     if (!auth.user && route !== 'login' && route !== 'register' && route !== 'statement') navigateTo('login', true);
     if (auth.user && (route === 'login' || route === 'register')) navigateTo('dashboard', true);
   }, [auth.isLoading, auth.error, auth.user, route]);
+
+  if (import.meta.env.VITE_SENTRY_TEST_ENABLED === 'true' && window.location.pathname === '/__sentry-test') {
+    return <SentryTestError />;
+  }
 
   if (route === 'statement') {
     const token = window.location.pathname.split('/').filter(Boolean)[1] ?? '';

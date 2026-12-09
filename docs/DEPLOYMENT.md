@@ -54,6 +54,7 @@ Set values in the hosting provider's environment settings; never commit producti
 | Render API and cleanup cron | `SENTRY_DSN`                                                      | Server-side Sentry DSN; required in production.                                                                                 |
 | Render API build            | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`               | Sentry source-map upload credentials and server project identifier.                                                             |
 | Vercel production build     | `VITE_SENTRY_DSN`                                                 | Client-side Sentry DSN.                                                                                                         |
+| Vercel production build     | `VITE_SENTRY_TEST_ENABLED`                                        | Optional; set to `true` temporarily to enable the `/__sentry-test` client error route, then unset it.                           |
 | Vercel production build     | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_CLIENT_PROJECT`        | Enables the Vite Sentry plugin to upload client source maps.                                                                    |
 | Vercel production build     | `VITE_API_PROXY_TARGET`                                           | Not needed in production; used only by local Vite dev/preview servers.                                                          |
 
