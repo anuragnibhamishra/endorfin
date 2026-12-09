@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { NAV } from '../components/layout/nav';
 import type { Route } from '../components/layout/nav';
 
@@ -17,9 +17,11 @@ export function routeFromPath(pathname: string): AppRoute {
 export function navigateTo(route: AppPath, replace = false): void {
   const path = `/${route}`;
   if (window.location.pathname === path) return;
-  if (replace) window.history.replaceState(null, '', path);
-  else window.history.pushState(null, '', path);
-  window.dispatchEvent(new PopStateEvent('popstate'));
+  startTransition(() => {
+    if (replace) window.history.replaceState(null, '', path);
+    else window.history.pushState(null, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
 }
 
 export function useBrowserRoute(): AppRoute {
@@ -31,7 +33,7 @@ export function useBrowserRoute(): AppRoute {
     }
 
     const onChange = () => {
-      setRoute(routeFromPath(window.location.pathname));
+      startTransition(() => setRoute(routeFromPath(window.location.pathname)));
       window.scrollTo(0, 0);
     };
     window.addEventListener('popstate', onChange);

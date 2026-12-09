@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Menu } from 'lucide-react';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
+import { FinanceLoadingSkeleton } from './components/ui/FinanceLoadingSkeleton';
 import { Sidebar } from './components/layout/Sidebar';
 import { StoreProvider, useStore } from './context/StoreContext';
 import type { AppRoute } from './hooks/useBrowserRoute';
@@ -124,13 +125,7 @@ function AuthenticatedShell({ route }: { route: AppRoute }) {
               </Card>
             </div>
           ) : (
-            <Suspense
-              fallback={
-                <p role="status" className="py-12 text-center text-sm text-neutral-500 dark:text-neutral-400">
-                  {t('Loading your finance data…')}
-                </p>
-              }
-            >
+            <Suspense fallback={<FinanceLoadingSkeleton />}>
               <>
                 {route === 'dashboard' && <DashboardPage />}
                 {route === 'lent' && <LoansPage direction="lent" />}

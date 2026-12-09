@@ -100,6 +100,55 @@ test('creates a fresh seeded demo account', async ({ page }) => {
     .toEqual({ loans: 1, expenses: 2, budgets: 1 });
 });
 
+test('loads and navigates the dashboard without showing the error boundary on a cold cache', async ({ page }) => {
+  test.setTimeout(90_000);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await cdp.send('Network.setBypassServiceWorker', { bypass: true });
+  await cdp.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 250,
+    downloadThroughput: (500 * 1024) / 8,
+    uploadThroughput: (250 * 1024) / 8,
+    connectionType: 'cellular3g',
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, '__endorfinErrorBoundaryShown', { value: false, writable: true });
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('main[role="alert"] h1')?.textContent?.trim() === 'Something went wrong') {
+        (window as Window & { __endorfinErrorBoundaryShown: boolean }).__endorfinErrorBoundaryShown = true;
+      }
+    });
+    observer.observe(document, { childList: true, characterData: true, subtree: true });
+  });
+
+  async function expectErrorBoundaryNeverAppeared() {
+    await expect(page.getByRole('heading', { name: 'Something went wrong', exact: true })).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => (window as Window & { __endorfinErrorBoundaryShown: boolean }).__endorfinErrorBoundaryShown,
+      ),
+    ).toBe(false);
+  }
+
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  await chooseEnglish(page);
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expectErrorBoundaryNeverAppeared();
+
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 30_000 });
+  await expectErrorBoundaryNeverAppeared();
+
+  await page.getByRole('link', { name: 'Expenses' }).click();
+  await expect(page.getByRole('heading', { name: 'Expenses', exact: true })).toBeVisible();
+  await expectErrorBoundaryNeverAppeared();
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expectErrorBoundaryNeverAppeared();
+});
+
 test('queues an expense offline and syncs it after reconnecting', async ({ page, context }) => {
   await register(page);
   await page.getByRole('link', { name: 'Expenses' }).click();

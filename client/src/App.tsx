@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, type ReactElement } from 'react';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
+import { FinanceLoadingSkeleton } from './components/ui/FinanceLoadingSkeleton';
 import { useAuth } from './context/AuthContext';
 import { navigateTo, useBrowserRoute } from './hooks/useBrowserRoute';
 import { AuthPage } from './pages/AuthPage';
@@ -44,7 +45,7 @@ export default function App() {
   if (route === 'statement') {
     const token = window.location.pathname.split('/').filter(Boolean)[1] ?? '';
     return (
-      <Suspense fallback={<p role="status">{t('Loading your finance data…')}</p>}>
+      <Suspense fallback={<FinanceLoadingSkeleton />}>
         <ShareStatementPage token={token} />
       </Suspense>
     );
@@ -80,5 +81,9 @@ export default function App() {
     return <AuthPage mode={route === 'register' ? 'register' : 'login'} />;
   }
 
-  return <AuthenticatedApp route={route} />;
+  return (
+    <Suspense fallback={<FinanceLoadingSkeleton shell />}>
+      <AuthenticatedApp route={route} />
+    </Suspense>
+  );
 }
