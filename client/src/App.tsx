@@ -2,16 +2,16 @@ import { lazy, Suspense, useEffect, type ReactElement } from 'react';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
 import { FinanceLoadingSkeleton } from './components/ui/FinanceLoadingSkeleton';
+import { RouteChunkErrorBoundary } from './components/ui/RouteChunkErrorBoundary';
 import { useAuth } from './context/AuthContext';
 import { navigateTo, useBrowserRoute } from './hooks/useBrowserRoute';
 import { AuthPage } from './pages/AuthPage';
 import { useLanguage } from './context/LanguageContext';
+import { loadAuthenticatedApp, loadShareStatementPage, prefetchRouteChunks } from './routeChunks';
 
-const AuthenticatedApp = lazy(() =>
-  import('./AuthenticatedApp').then((module) => ({ default: module.AuthenticatedApp })),
-);
+const AuthenticatedApp = lazy(() => loadAuthenticatedApp().then((module) => ({ default: module.AuthenticatedApp })));
 const ShareStatementPage = lazy(() =>
-  import('./pages/ShareStatementPage').then((module) => ({ default: module.ShareStatementPage })),
+  loadShareStatementPage().then((module) => ({ default: module.ShareStatementPage })),
 );
 
 function SentryTestError(): ReactElement {
@@ -33,6 +33,23 @@ export default function App() {
   }, [auth.user, hasLanguagePreference, setLanguage]);
 
   useEffect(() => {
+    if (!auth.user) return;
+    const prefetch = () => {
+      void prefetchRouteChunks().catch((error: unknown) => {
+        console.error('Could not prepare route chunks for offline use.', error);
+      });
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleHandle = window.requestIdleCallback(prefetch, { timeout: 2_000 });
+      return () => window.cancelIdleCallback(idleHandle);
+    }
+
+    const timeoutHandle = window.setTimeout(prefetch, 0);
+    return () => window.clearTimeout(timeoutHandle);
+  }, [auth.user]);
+
+  useEffect(() => {
     if (auth.isLoading || auth.error) return;
     if (!auth.user && route !== 'login' && route !== 'register' && route !== 'statement') navigateTo('login', true);
     if (auth.user && (route === 'login' || route === 'register')) navigateTo('dashboard', true);
@@ -45,9 +62,11 @@ export default function App() {
   if (route === 'statement') {
     const token = window.location.pathname.split('/').filter(Boolean)[1] ?? '';
     return (
-      <Suspense fallback={<FinanceLoadingSkeleton />}>
-        <ShareStatementPage token={token} />
-      </Suspense>
+      <RouteChunkErrorBoundary resetKey={`statement:${token}`}>
+        <Suspense fallback={<FinanceLoadingSkeleton />}>
+          <ShareStatementPage token={token} />
+        </Suspense>
+      </RouteChunkErrorBoundary>
     );
   }
 
@@ -82,8 +101,10 @@ export default function App() {
   }
 
   return (
-    <Suspense fallback={<FinanceLoadingSkeleton shell />}>
-      <AuthenticatedApp route={route} />
-    </Suspense>
+    <RouteChunkErrorBoundary resetKey={route}>
+      <Suspense fallback={<FinanceLoadingSkeleton shell />}>
+        <AuthenticatedApp route={route} />
+      </Suspense>
+    </RouteChunkErrorBoundary>
   );
 }

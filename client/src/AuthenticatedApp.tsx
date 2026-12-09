@@ -3,22 +3,30 @@ import { Menu } from 'lucide-react';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
 import { FinanceLoadingSkeleton } from './components/ui/FinanceLoadingSkeleton';
+import { RouteChunkErrorBoundary } from './components/ui/RouteChunkErrorBoundary';
 import { Sidebar } from './components/layout/Sidebar';
 import { StoreProvider, useStore } from './context/StoreContext';
 import type { AppRoute } from './hooks/useBrowserRoute';
 import { navigateTo } from './hooks/useBrowserRoute';
 import { uiPreferencesRepository } from './repositories';
 import { useLanguage } from './context/LanguageContext';
+import {
+  loadBudgetsPage,
+  loadDashboardPage,
+  loadExpensesPage,
+  loadLoansPage,
+  loadSavingsPage,
+  loadSettingsPage,
+  loadTransactionsPage,
+} from './routeChunks';
 
-const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })));
-const LoansPage = lazy(() => import('./pages/LoansPage').then((module) => ({ default: module.LoansPage })));
-const ExpensesPage = lazy(() => import('./pages/ExpensesPage').then((module) => ({ default: module.ExpensesPage })));
-const BudgetsPage = lazy(() => import('./pages/BudgetsPage').then((module) => ({ default: module.BudgetsPage })));
-const SavingsPage = lazy(() => import('./pages/SavingsPage').then((module) => ({ default: module.SavingsPage })));
-const TransactionsPage = lazy(() =>
-  import('./pages/TransactionsPage').then((module) => ({ default: module.TransactionsPage })),
-);
-const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
+const DashboardPage = lazy(() => loadDashboardPage().then((module) => ({ default: module.DashboardPage })));
+const LoansPage = lazy(() => loadLoansPage().then((module) => ({ default: module.LoansPage })));
+const ExpensesPage = lazy(() => loadExpensesPage().then((module) => ({ default: module.ExpensesPage })));
+const BudgetsPage = lazy(() => loadBudgetsPage().then((module) => ({ default: module.BudgetsPage })));
+const SavingsPage = lazy(() => loadSavingsPage().then((module) => ({ default: module.SavingsPage })));
+const TransactionsPage = lazy(() => loadTransactionsPage().then((module) => ({ default: module.TransactionsPage })));
+const SettingsPage = lazy(() => loadSettingsPage().then((module) => ({ default: module.SettingsPage })));
 
 function NotFoundPage() {
   const { t } = useLanguage();
@@ -125,19 +133,21 @@ function AuthenticatedShell({ route }: { route: AppRoute }) {
               </Card>
             </div>
           ) : (
-            <Suspense fallback={<FinanceLoadingSkeleton />}>
-              <>
-                {route === 'dashboard' && <DashboardPage />}
-                {route === 'lent' && <LoansPage direction="lent" />}
-                {route === 'borrowed' && <LoansPage direction="borrowed" />}
-                {route === 'expenses' && <ExpensesPage />}
-                {route === 'budgets' && <BudgetsPage />}
-                {route === 'savings' && <SavingsPage />}
-                {route === 'transactions' && <TransactionsPage />}
-                {route === 'settings' && <SettingsPage />}
-                {route === 'not-found' && <NotFoundPage />}
-              </>
-            </Suspense>
+            <RouteChunkErrorBoundary resetKey={route}>
+              <Suspense fallback={<FinanceLoadingSkeleton />}>
+                <>
+                  {route === 'dashboard' && <DashboardPage />}
+                  {route === 'lent' && <LoansPage direction="lent" />}
+                  {route === 'borrowed' && <LoansPage direction="borrowed" />}
+                  {route === 'expenses' && <ExpensesPage />}
+                  {route === 'budgets' && <BudgetsPage />}
+                  {route === 'savings' && <SavingsPage />}
+                  {route === 'transactions' && <TransactionsPage />}
+                  {route === 'settings' && <SettingsPage />}
+                  {route === 'not-found' && <NotFoundPage />}
+                </>
+              </Suspense>
+            </RouteChunkErrorBoundary>
           )}
         </main>
       </div>

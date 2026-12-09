@@ -152,6 +152,7 @@ test('loads and navigates the dashboard without showing the error boundary on a 
 test('queues an expense offline and syncs it after reconnecting', async ({ page, context }) => {
   await register(page);
   await page.getByRole('link', { name: 'Expenses' }).click();
+  await expect(page.getByRole('heading', { name: 'Expenses', exact: true })).toBeVisible();
   await context.setOffline(true);
   await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
   await page.getByRole('button', { name: 'Add expense' }).first().click();
@@ -175,6 +176,57 @@ test('queues an expense offline and syncs it after reconnecting', async ({ page,
   await expect
     .poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('endorfin:outbox:v1:'))))
     .toBe(false);
+});
+
+test('prefetches route chunks for offline navigation and handles an uncached page', async ({ page, context }) => {
+  await page.goto('/login');
+  await chooseEnglish(page);
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const cache = await caches.open('endorfin-v1');
+        const paths = (await cache.keys()).map((request) => new URL(request.url).pathname);
+        return [
+          'DashboardPage',
+          'LoansPage',
+          'ExpensesPage',
+          'BudgetsPage',
+          'SavingsPage',
+          'TransactionsPage',
+          'SettingsPage',
+          'ShareStatementPage',
+        ].every((name) => paths.some((path) => path.includes(`/${name}-`)));
+      }),
+    )
+    .toBe(true);
+
+  const offlinePage = await context.newPage();
+  await offlinePage.addInitScript(() => {
+    Object.defineProperty(window, 'requestIdleCallback', { value: () => 0 });
+  });
+  await offlinePage.goto('/dashboard');
+  await expect(offlinePage.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await offlinePage.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await offlinePage.evaluate(async () => {
+    const cache = await caches.open('endorfin-v1');
+    const settingsChunk = (await cache.keys()).find((request) =>
+      new URL(request.url).pathname.includes('/SettingsPage-'),
+    );
+    if (!settingsChunk || !(await cache.delete(settingsChunk))) {
+      throw new Error('Could not remove the settings chunk from the service worker cache.');
+    }
+  });
+
+  await context.setOffline(true);
+  await expect.poll(() => offlinePage.evaluate(() => navigator.onLine)).toBe(false);
+  await offlinePage.getByRole('link', { name: 'Expenses' }).click();
+  await expect(offlinePage.getByRole('heading', { name: 'Expenses', exact: true })).toBeVisible();
+  await offlinePage.getByRole('link', { name: 'Settings' }).click();
+  await expect(offlinePage.getByText("This page isn't available offline yet, reconnect to open it")).toBeVisible();
 });
 
 test('provides an installable PWA shell and passes serious/critical axe checks', async ({ page }) => {
