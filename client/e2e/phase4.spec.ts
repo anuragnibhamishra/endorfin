@@ -66,21 +66,43 @@ test('serves legal drafts and a branded not-found page without authentication', 
 
 test('scrambles only routed page content for in-app links and browser history', async ({ page }) => {
   await page.goto('/privacy-policy');
-  await expect(page.locator('.page-scramble-enter')).toHaveCount(0);
+  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Terms of Service', exact: true }).click();
   await expect(page).toHaveURL(/\/terms-of-service$/);
   await expect(page.getByRole('heading', { name: 'Terms of Service', exact: true })).toBeVisible();
-  await expect(page.locator('.page-scramble-enter')).toHaveCount(1);
+  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(1);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const source = document.querySelector('.route-scramble-content');
+        const overlay = document.querySelector('.route-scramble-overlay-active');
+        const actualHeading = source?.querySelector('h1')?.textContent?.trim();
+        const scrambledHeading = overlay?.querySelector('h1')?.textContent?.trim();
+        return actualHeading === 'Terms of Service' && !!scrambledHeading && scrambledHeading !== actualHeading;
+      }),
+    )
+    .toBe(true);
 
   await page.goBack();
   await expect(page).toHaveURL(/\/privacy-policy$/);
   await expect(page.getByRole('heading', { name: 'Privacy Policy', exact: true })).toBeVisible();
-  await expect(page.locator('.page-scramble-enter')).toHaveCount(1);
+  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(1);
 
   await page.goForward();
   await expect(page).toHaveURL(/\/terms-of-service$/);
-  await expect(page.locator('.page-scramble-enter')).toHaveCount(1);
+  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(1);
+  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(0, { timeout: 2_000 });
+});
+
+test('skips the page text scramble when reduced motion is enabled', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/privacy-policy');
+  await page.getByRole('link', { name: 'Terms of Service', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/terms-of-service$/);
+  await expect(page.getByRole('heading', { name: 'Terms of Service', exact: true })).toBeVisible();
+  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(0);
 });
 
 test('keeps the branded session loader visible until authentication resolves', async ({ page }) => {
