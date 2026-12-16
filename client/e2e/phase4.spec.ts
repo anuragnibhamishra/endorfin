@@ -35,6 +35,55 @@ async function getAppData(page: Page) {
   });
 }
 
+test('serves legal drafts and a branded not-found page without authentication', async ({ page }) => {
+  await page.goto('/login');
+  await chooseEnglish(page);
+  await expect(page.getByRole('link', { name: 'Privacy Policy', exact: true })).toHaveAttribute(
+    'href',
+    '/privacy-policy',
+  );
+  await expect(page.getByRole('link', { name: 'Terms of Service', exact: true })).toHaveAttribute(
+    'href',
+    '/terms-of-service',
+  );
+
+  await page.goto('/privacy-policy');
+  await expect(page.getByRole('heading', { name: 'Privacy Policy', exact: true })).toBeVisible();
+  await expect(page.getByText('Draft — requires legal review')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Terms of Service', exact: true })).toHaveAttribute(
+    'href',
+    '/terms-of-service',
+  );
+
+  await page.goto('/terms-of-service');
+  await expect(page.getByRole('heading', { name: 'Terms of Service', exact: true })).toBeVisible();
+  await expect(page.getByText('Draft — requires legal review')).toBeVisible();
+
+  await page.goto('/a-page-that-does-not-exist');
+  await expect(page.getByRole('heading', { name: 'We can’t find that page' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/login');
+});
+
+test('keeps the branded session loader visible until authentication resolves', async ({ page }) => {
+  let releaseAuthRequest!: () => void;
+  const authRequestHold = new Promise<void>((resolve) => {
+    releaseAuthRequest = resolve;
+  });
+  await page.route('**/api/v1/auth/me', async (route) => {
+    await authRequestHold;
+    await route.fulfill({ status: 401, body: '' });
+  });
+
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  const loader = page.getByRole('status', { name: 'Checking your session…' });
+  await expect(loader).toBeVisible();
+  await expect(page.locator('.animate-spin')).toBeVisible();
+
+  releaseAuthRequest();
+  await expect(loader).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Choose your language' })).toBeVisible();
+});
+
 test('signs up and logs in using the existing session authentication', async ({ page }) => {
   const email = await register(page);
   await page.getByRole('link', { name: 'Settings' }).click();

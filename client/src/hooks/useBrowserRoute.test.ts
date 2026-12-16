@@ -13,12 +13,16 @@ describe('pathname routing', () => {
     expect(routeFromPath('/settings')).toBe('settings');
     expect(routeFromPath('/login')).toBe('login');
     expect(routeFromPath('/register')).toBe('register');
+    expect(routeFromPath('/privacy-policy')).toBe('privacy-policy');
+    expect(routeFromPath('/terms-of-service')).toBe('terms-of-service');
+    expect(routeFromPath('/statement/abc123')).toBe('statement');
   });
 
   it('maps the root to dashboard and unsupported paths to not found', () => {
     expect(routeFromPath('/')).toBe('dashboard');
     expect(routeFromPath('/budgets/')).toBe('budgets');
     expect(routeFromPath('/unknown')).toBe('not-found');
+    expect(routeFromPath('/unknown/deep-link')).toBe('not-found');
     expect(routeFromPath('/budgets/other')).toBe('not-found');
   });
 });

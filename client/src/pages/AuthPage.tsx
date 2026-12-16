@@ -234,6 +234,23 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               {t(mode === 'login' ? 'Create an account' : 'Sign in')}
             </a>
           </p>
+          <nav
+            aria-label={t('Legal information')}
+            className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-neutral-200 pt-4 text-sm dark:border-neutral-700"
+          >
+            <a
+              href="/privacy-policy"
+              className="min-h-10 py-2 text-neutral-600 hover:text-pink-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:text-neutral-300 dark:hover:text-pink-400"
+            >
+              {t('Privacy Policy')}
+            </a>
+            <a
+              href="/terms-of-service"
+              className="min-h-10 py-2 text-neutral-600 hover:text-pink-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:text-neutral-300 dark:hover:text-pink-400"
+            >
+              {t('Terms of Service')}
+            </a>
+          </nav>
         </Card>
       )}
     </main>

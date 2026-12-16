@@ -2,7 +2,7 @@ import { startTransition, useEffect, useState } from 'react';
 import { NAV } from '../components/layout/nav';
 import type { Route } from '../components/layout/nav';
 
-export type AppPath = Route | 'login' | 'register';
+export type AppPath = Route | 'login' | 'register' | 'privacy-policy' | 'terms-of-service';
 export type AppRoute = AppPath | 'statement' | 'not-found';
 
 export function routeFromPath(pathname: string): AppRoute {
@@ -10,7 +10,9 @@ export function routeFromPath(pathname: string): AppRoute {
   if (path === '/') return 'dashboard';
   if (/^\/statement\/[^/]+$/.test(path)) return 'statement';
   const route = path.slice(1);
-  if (route === 'login' || route === 'register') return route;
+  if (route === 'login' || route === 'register' || route === 'privacy-policy' || route === 'terms-of-service') {
+    return route;
+  }
   return /^\/[a-z-]+$/.test(path) ? (NAV.find((item) => item.route === route)?.route ?? 'not-found') : 'not-found';
 }
 

@@ -183,7 +183,7 @@ export function Sidebar({
               aria-expanded="true"
               aria-controls="primary-sidebar"
               title={t('Collapse sidebar')}
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md text-neutral-500 hover:text-neutral-700 bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:hover:text-neutral-300 dark:bg-neutral-800 lg:inline-flex"
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:hover:text-neutral-300 dark:hover:bg-neutral-800 lg:inline-flex"
             >
               <ArrowLeftToLine size={18} />
             </button>

@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, type ReactElement } from 'react';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
-import { FinanceLoadingSkeleton } from './components/ui/FinanceLoadingSkeleton';
+import { EndorfinLoading } from './components/ui/EndorfinLoading';
 import { RouteChunkErrorBoundary } from './components/ui/RouteChunkErrorBoundary';
 import { useAuth } from './context/AuthContext';
 import { navigateTo, useBrowserRoute } from './hooks/useBrowserRoute';
 import { AuthPage } from './pages/AuthPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { PrivacyPolicyPage, TermsOfServicePage } from './pages/LegalPages';
 import { useLanguage } from './context/LanguageContext';
 import { loadAuthenticatedApp, loadShareStatementPage, prefetchRouteChunks } from './routeChunks';
 
@@ -23,6 +25,12 @@ export default function App() {
   const auth = useAuth();
   const { hasLanguagePreference, setLanguage, t } = useLanguage();
   const isAuthRoute = route === 'login' || route === 'register';
+  const isPublicRoute =
+    isAuthRoute ||
+    route === 'statement' ||
+    route === 'not-found' ||
+    route === 'privacy-policy' ||
+    route === 'terms-of-service';
 
   useEffect(() => {
     if (auth.user) document.documentElement.classList.toggle('dark', auth.user.theme === 'dark');
@@ -51,9 +59,9 @@ export default function App() {
 
   useEffect(() => {
     if (auth.isLoading || auth.error) return;
-    if (!auth.user && route !== 'login' && route !== 'register' && route !== 'statement') navigateTo('login', true);
+    if (!auth.user && !isPublicRoute) navigateTo('login', true);
     if (auth.user && (route === 'login' || route === 'register')) navigateTo('dashboard', true);
-  }, [auth.isLoading, auth.error, auth.user, route]);
+  }, [auth.isLoading, auth.error, auth.user, isPublicRoute, route]);
 
   if (import.meta.env.VITE_SENTRY_TEST_ENABLED === 'true' && window.location.pathname === '/__sentry-test') {
     return <SentryTestError />;
@@ -63,21 +71,19 @@ export default function App() {
     const token = window.location.pathname.split('/').filter(Boolean)[1] ?? '';
     return (
       <RouteChunkErrorBoundary resetKey={`statement:${token}`}>
-        <Suspense fallback={<FinanceLoadingSkeleton />}>
+        <Suspense fallback={<EndorfinLoading label={t('Loading your shared statement…')} />}>
           <ShareStatementPage token={token} />
         </Suspense>
       </RouteChunkErrorBoundary>
     );
   }
 
+  if (route === 'privacy-policy') return <PrivacyPolicyPage />;
+  if (route === 'terms-of-service') return <TermsOfServicePage />;
+  if (route === 'not-found') return <NotFoundPage homePath={auth.user ? '/dashboard' : '/login'} />;
+
   if (!isAuthRoute && auth.isLoading) {
-    return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-neutral-50 dark:bg-neutral-950">
-        <p role="status" className="text-sm text-neutral-500 dark:text-neutral-400">
-          {t('Checking your session…')}
-        </p>
-      </main>
-    );
+    return <EndorfinLoading label={t('Checking your session…')} />;
   }
 
   if (!isAuthRoute && auth.error) {
@@ -102,7 +108,7 @@ export default function App() {
 
   return (
     <RouteChunkErrorBoundary resetKey={route}>
-      <Suspense fallback={<FinanceLoadingSkeleton shell />}>
+      <Suspense fallback={<EndorfinLoading label={t('Loading your page…')} />}>
         <AuthenticatedApp route={route} />
       </Suspense>
     </RouteChunkErrorBoundary>

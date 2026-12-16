@@ -2,12 +2,11 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Menu } from 'lucide-react';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
-import { FinanceLoadingSkeleton } from './components/ui/FinanceLoadingSkeleton';
+import { EndorfinLoading } from './components/ui/EndorfinLoading';
 import { RouteChunkErrorBoundary } from './components/ui/RouteChunkErrorBoundary';
 import { Sidebar } from './components/layout/Sidebar';
 import { StoreProvider, useStore } from './context/StoreContext';
 import type { AppRoute } from './hooks/useBrowserRoute';
-import { navigateTo } from './hooks/useBrowserRoute';
 import { uiPreferencesRepository } from './repositories';
 import { useLanguage } from './context/LanguageContext';
 import {
@@ -27,21 +26,6 @@ const BudgetsPage = lazy(() => loadBudgetsPage().then((module) => ({ default: mo
 const SavingsPage = lazy(() => loadSavingsPage().then((module) => ({ default: module.SavingsPage })));
 const TransactionsPage = lazy(() => loadTransactionsPage().then((module) => ({ default: module.TransactionsPage })));
 const SettingsPage = lazy(() => loadSettingsPage().then((module) => ({ default: module.SettingsPage })));
-
-function NotFoundPage() {
-  const { t } = useLanguage();
-  return (
-    <Card className="p-6">
-      <h1 className="text-xl font-semibold">{t('Page not found')}</h1>
-      <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-        {t('The page you requested does not exist.')}
-      </p>
-      <Button className="mt-4" variant="primary" onClick={() => navigateTo('dashboard')}>
-        Go to dashboard
-      </Button>
-    </Card>
-  );
-}
 
 function AuthenticatedShell({ route }: { route: AppRoute }) {
   const { data, isLoading, error, retry } = useStore();
@@ -119,9 +103,7 @@ function AuthenticatedShell({ route }: { route: AppRoute }) {
 
         <main className="mx-auto min-w-0 w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
           {isLoading ? (
-            <p role="status" className="py-12 text-center text-sm text-neutral-500 dark:text-neutral-400">
-              {t('Loading your finance data…')}
-            </p>
+            <EndorfinLoading label={t('Loading your finance data…')} compact />
           ) : error ? (
             <div role="alert">
               <Card className="p-6">
@@ -134,7 +116,7 @@ function AuthenticatedShell({ route }: { route: AppRoute }) {
             </div>
           ) : (
             <RouteChunkErrorBoundary resetKey={route}>
-              <Suspense fallback={<FinanceLoadingSkeleton />}>
+              <Suspense fallback={<EndorfinLoading label={t('Loading your page…')} compact />}>
                 <>
                   {route === 'dashboard' && <DashboardPage />}
                   {route === 'lent' && <LoansPage direction="lent" />}
@@ -144,7 +126,6 @@ function AuthenticatedShell({ route }: { route: AppRoute }) {
                   {route === 'savings' && <SavingsPage />}
                   {route === 'transactions' && <TransactionsPage />}
                   {route === 'settings' && <SettingsPage />}
-                  {route === 'not-found' && <NotFoundPage />}
                 </>
               </Suspense>
             </RouteChunkErrorBoundary>
