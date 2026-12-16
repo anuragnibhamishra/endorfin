@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Field, Input } from '../components/ui/Field';
@@ -8,6 +9,7 @@ import { navigateTo } from '../hooks/useBrowserRoute';
 import { loginFormSchema, registerFormSchema, zodFieldErrors } from '../schemas';
 import { useLanguage } from '../context/LanguageContext';
 import { Moon, Sun } from 'lucide-react';
+import { transitionThemeAtPoint } from '../lib/themeTransition';
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const auth = useAuth();
@@ -64,6 +66,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     }
   }
 
+  function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
+    const nextDark = !dark;
+    transitionThemeAtPoint({ x: event.clientX, y: event.clientY }, () => {
+      flushSync(() => {
+        setDark(nextDark);
+        document.documentElement.classList.toggle('dark', nextDark);
+      });
+    });
+  }
+
   const otherMode = mode === 'login' ? 'register' : 'login';
   return (
     <main className="relative isolate flex min-h-[100dvh] items-center justify-center bg-neutral-50 px-4 py-20 dark:bg-neutral-950">
@@ -89,7 +101,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       )}
       <button
         type="button"
-        onClick={() => setDark((value) => !value)}
+        onClick={toggleTheme}
         aria-label={t(dark ? 'Switch to light mode' : 'Switch to dark mode')}
         aria-pressed={dark}
         className="absolute right-4 top-4 inline-flex h-10 items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 text-sm font-medium text-neutral-700 shadow-sm transition-colors hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"

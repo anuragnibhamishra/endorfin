@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowLeftToLine, Moon, Sun, X } from 'lucide-react';
 import { NAV } from './nav';
 import type { Route } from './nav';
@@ -10,6 +11,7 @@ import { navigateTo } from '../../hooks/useBrowserRoute';
 import type { AppRoute } from '../../hooks/useBrowserRoute';
 import { useLanguage } from '../../context/LanguageContext';
 import { ReminderBell } from './ReminderBell';
+import { transitionThemeAtPoint } from '../../lib/themeTransition';
 
 export function Sidebar({
   route,
@@ -27,7 +29,8 @@ export function Sidebar({
   const { data, actions } = useStore();
   const notify = useToast();
   const { t } = useLanguage();
-  const dark = data.settings.theme === 'dark';
+  const [pendingTheme, setPendingTheme] = useState<'dark' | 'light' | null>(null);
+  const dark = (pendingTheme ?? data.settings.theme) === 'dark';
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
 
@@ -58,10 +61,26 @@ export function Sidebar({
   const displayName =
     nameParts.length > 1 ? `${nameParts[0]} ${nameParts[nameParts.length - 1][0].toUpperCase()}.` : nameParts[0];
 
-  async function toggleTheme() {
+  async function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
+    if (pendingTheme) return;
+    const nextTheme = dark ? 'light' : 'dark';
+    const previousTheme = dark ? 'dark' : 'light';
+    const started = transitionThemeAtPoint({ x: event.clientX, y: event.clientY }, () => {
+      flushSync(() => {
+        setPendingTheme(nextTheme);
+        document.documentElement.classList.toggle('dark', nextTheme === 'dark');
+      });
+    });
+    if (!started) return;
+
     try {
-      await actions.updateSettings({ theme: dark ? 'light' : 'dark' });
+      await actions.updateSettings({ theme: nextTheme });
+      setPendingTheme(null);
     } catch (error) {
+      flushSync(() => {
+        setPendingTheme(null);
+        document.documentElement.classList.toggle('dark', previousTheme === 'dark');
+      });
       notify(error instanceof Error ? error.message : 'Could not update the theme.', 'error');
     }
   }
@@ -241,10 +260,12 @@ export function Sidebar({
             </p>
             <button
               type="button"
-              onClick={() => void toggleTheme()}
+              onClick={(event) => void toggleTheme(event)}
               aria-label={themeLabel}
               aria-pressed={dark}
               title={themeLabel}
+              disabled={pendingTheme !== null}
+              aria-busy={pendingTheme !== null}
               className={cn(
                 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100',
                 collapsed && 'lg:hidden',

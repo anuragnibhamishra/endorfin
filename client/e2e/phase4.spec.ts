@@ -84,6 +84,70 @@ test('keeps the branded session loader visible until authentication resolves', a
   await expect(page.getByRole('dialog', { name: 'Choose your language' })).toBeVisible();
 });
 
+test('reveals both themes from the actual toggle click point', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('endorfin:theme', 'light');
+    localStorage.setItem('endorfin:language', 'en');
+    const viewTransitionDocument = document as Document & {
+      startViewTransition?: (update: () => void) => { finished: Promise<void> };
+    };
+    const startViewTransition = viewTransitionDocument.startViewTransition;
+    if (!startViewTransition) return;
+
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: (update: () => void) => {
+        const rootStyle = document.documentElement.style;
+        (window as Window & { __themeRevealOrigin?: string[] }).__themeRevealOrigin = [
+          rootStyle.getPropertyValue('--theme-transition-x'),
+          rootStyle.getPropertyValue('--theme-transition-y'),
+          rootStyle.getPropertyValue('--theme-transition-radius'),
+        ];
+        return startViewTransition.call(viewTransitionDocument, update);
+      },
+    });
+  });
+  await page.goto('/login');
+
+  async function clickAtAndExpectTheme(toggleName: string, dark: boolean) {
+    const toggle = page.getByRole('button', { name: toggleName });
+    const position = { x: 9, y: 11 };
+    await page.evaluate(() => {
+      const target = document.querySelector<HTMLButtonElement>(
+        'button[aria-label="Switch to dark mode"], button[aria-label="Switch to light mode"]',
+      );
+      if (!target) throw new Error('The theme toggle is unavailable.');
+      target.addEventListener(
+        'click',
+        (event) => {
+          (window as Window & { __themeClickPoint?: number[] }).__themeClickPoint = [event.clientX, event.clientY];
+        },
+        { once: true },
+      );
+    });
+    await toggle.click({ position });
+    if (dark) await expect(page.locator('html')).toHaveClass(/dark/);
+    else await expect(page.locator('html')).not.toHaveClass(/dark/);
+
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const reveal = (window as Window & { __themeRevealOrigin?: string[] }).__themeRevealOrigin;
+          const click = (window as Window & { __themeClickPoint?: number[] }).__themeClickPoint;
+          if (!reveal || !click) return null;
+          return reveal.slice(0, 2).map((value, index) => value === `${click[index]}px`);
+        }),
+      )
+      .toEqual([true, true]);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--theme-transition-x')))
+      .toBe('');
+  }
+
+  await clickAtAndExpectTheme('Switch to dark mode', true);
+  await clickAtAndExpectTheme('Switch to light mode', false);
+});
+
 test('signs up and logs in using the existing session authentication', async ({ page }) => {
   const email = await register(page);
   await page.getByRole('link', { name: 'Settings' }).click();

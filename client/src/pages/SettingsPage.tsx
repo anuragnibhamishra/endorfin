@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, LogOut, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { Button } from '../components/ui/Button';
@@ -16,6 +17,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { createReminderRepository } from '../repositories';
 import type { ReminderSettings } from '../repositories';
+import { transitionThemeAtPoint } from '../lib/themeTransition';
 
 const REMINDER_SETTINGS_QUERY_KEY = ['reminder-settings'] as const;
 const reminderRepository = createReminderRepository();
@@ -149,6 +151,7 @@ function ReminderSettingsForm({ settings }: { settings: ReminderSettings }) {
 
 export function SettingsPage() {
   const { data, actions } = useStore();
+  const [pendingTheme, setPendingTheme] = useState<'dark' | 'light' | null>(null);
   const { logout } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const notify = useToast();
@@ -240,10 +243,25 @@ export function SettingsPage() {
     }
   }
 
-  async function updateTheme(theme: 'dark' | 'light') {
+  async function updateTheme(theme: 'dark' | 'light', event: MouseEvent<HTMLButtonElement>) {
+    if (pendingTheme || theme === data.settings.theme) return;
+    const previousTheme = data.settings.theme;
+    const started = transitionThemeAtPoint({ x: event.clientX, y: event.clientY }, () => {
+      flushSync(() => {
+        setPendingTheme(theme);
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      });
+    });
+    if (!started) return;
+
     try {
       await actions.updateSettings({ theme });
+      setPendingTheme(null);
     } catch (error) {
+      flushSync(() => {
+        setPendingTheme(null);
+        document.documentElement.classList.toggle('dark', previousTheme === 'dark');
+      });
       notify(error instanceof Error ? error.message : 'Could not update the theme.', 'error');
     }
   }
@@ -289,8 +307,8 @@ export function SettingsPage() {
             <div className="p-5">
               <Segmented
                 label="Theme"
-                value={data.settings.theme}
-                onChange={(theme) => void updateTheme(theme)}
+                value={pendingTheme ?? data.settings.theme}
+                onChange={(theme, event) => void updateTheme(theme, event)}
                 options={[
                   { value: 'dark', label: 'Dark' },
                   { value: 'light', label: 'Light' },

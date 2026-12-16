@@ -3,6 +3,7 @@ import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   KeyboardEvent,
+  MouseEvent,
   ReactElement,
   ReactNode,
   TextareaHTMLAttributes,
@@ -267,7 +268,7 @@ export function Segmented<T extends string>({
 }: {
   value: T;
   options: { value: T; label: string }[];
-  onChange: (v: T) => void;
+  onChange: (v: T, event: MouseEvent<HTMLButtonElement>) => void;
   label: string;
 }) {
   const { t } = useLanguage();
@@ -283,7 +284,7 @@ export function Segmented<T extends string>({
           type="button"
           role="radio"
           aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
+          onClick={(event) => onChange(o.value, event)}
           className={cn(
             'h-10 flex-1 rounded px-3 text-base font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 sm:h-8 sm:text-sm',
             value === o.value
