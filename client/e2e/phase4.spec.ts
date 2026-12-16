@@ -64,6 +64,25 @@ test('serves legal drafts and a branded not-found page without authentication', 
   await expect(page.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/login');
 });
 
+test('scrambles only routed page content for in-app links and browser history', async ({ page }) => {
+  await page.goto('/privacy-policy');
+  await expect(page.locator('.page-scramble-enter')).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Terms of Service', exact: true }).click();
+  await expect(page).toHaveURL(/\/terms-of-service$/);
+  await expect(page.getByRole('heading', { name: 'Terms of Service', exact: true })).toBeVisible();
+  await expect(page.locator('.page-scramble-enter')).toHaveCount(1);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/privacy-policy$/);
+  await expect(page.getByRole('heading', { name: 'Privacy Policy', exact: true })).toBeVisible();
+  await expect(page.locator('.page-scramble-enter')).toHaveCount(1);
+
+  await page.goForward();
+  await expect(page).toHaveURL(/\/terms-of-service$/);
+  await expect(page.locator('.page-scramble-enter')).toHaveCount(1);
+});
+
 test('keeps the branded session loader visible until authentication resolves', async ({ page }) => {
   let releaseAuthRequest!: () => void;
   const authRequestHold = new Promise<void>((resolve) => {

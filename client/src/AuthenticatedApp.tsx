@@ -5,6 +5,7 @@ import { Card } from './components/ui/Card';
 import { EndorfinLoading } from './components/ui/EndorfinLoading';
 import { RouteChunkErrorBoundary } from './components/ui/RouteChunkErrorBoundary';
 import { Sidebar } from './components/layout/Sidebar';
+import { RouteScramble } from './components/layout/RouteScramble';
 import { StoreProvider, useStore } from './context/StoreContext';
 import type { AppRoute } from './hooks/useBrowserRoute';
 import { uiPreferencesRepository } from './repositories';
@@ -27,7 +28,7 @@ const SavingsPage = lazy(() => loadSavingsPage().then((module) => ({ default: mo
 const TransactionsPage = lazy(() => loadTransactionsPage().then((module) => ({ default: module.TransactionsPage })));
 const SettingsPage = lazy(() => loadSettingsPage().then((module) => ({ default: module.SettingsPage })));
 
-function AuthenticatedShell({ route }: { route: AppRoute }) {
+function AuthenticatedShell({ route, navigationKey }: { route: AppRoute; navigationKey: number }) {
   const { data, isLoading, error, retry } = useStore();
   const { t } = useLanguage();
   const [navOpen, setNavOpen] = useState(false);
@@ -102,44 +103,46 @@ function AuthenticatedShell({ route }: { route: AppRoute }) {
         </header>
 
         <main className="mx-auto min-w-0 w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
-          {isLoading ? (
-            <EndorfinLoading label={t('Loading your finance data…')} compact />
-          ) : error ? (
-            <div role="alert">
-              <Card className="p-6">
-                <h1 className="font-semibold">{t('Could not load your data')}</h1>
-                <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{t(error.message)}</p>
-                <Button className="mt-4" variant="primary" onClick={() => void retry()}>
-                  Try again
-                </Button>
-              </Card>
-            </div>
-          ) : (
-            <RouteChunkErrorBoundary resetKey={route}>
-              <Suspense fallback={<EndorfinLoading label={t('Loading your page…')} compact />}>
-                <>
-                  {route === 'dashboard' && <DashboardPage />}
-                  {route === 'lent' && <LoansPage direction="lent" />}
-                  {route === 'borrowed' && <LoansPage direction="borrowed" />}
-                  {route === 'expenses' && <ExpensesPage />}
-                  {route === 'budgets' && <BudgetsPage />}
-                  {route === 'savings' && <SavingsPage />}
-                  {route === 'transactions' && <TransactionsPage />}
-                  {route === 'settings' && <SettingsPage />}
-                </>
-              </Suspense>
-            </RouteChunkErrorBoundary>
-          )}
+          <RouteScramble navigationKey={navigationKey}>
+            {isLoading ? (
+              <EndorfinLoading label={t('Loading your finance data…')} compact />
+            ) : error ? (
+              <div role="alert">
+                <Card className="p-6">
+                  <h1 className="font-semibold">{t('Could not load your data')}</h1>
+                  <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{t(error.message)}</p>
+                  <Button className="mt-4" variant="primary" onClick={() => void retry()}>
+                    Try again
+                  </Button>
+                </Card>
+              </div>
+            ) : (
+              <RouteChunkErrorBoundary resetKey={route}>
+                <Suspense fallback={<EndorfinLoading label={t('Loading your page…')} compact />}>
+                  <>
+                    {route === 'dashboard' && <DashboardPage />}
+                    {route === 'lent' && <LoansPage direction="lent" />}
+                    {route === 'borrowed' && <LoansPage direction="borrowed" />}
+                    {route === 'expenses' && <ExpensesPage />}
+                    {route === 'budgets' && <BudgetsPage />}
+                    {route === 'savings' && <SavingsPage />}
+                    {route === 'transactions' && <TransactionsPage />}
+                    {route === 'settings' && <SettingsPage />}
+                  </>
+                </Suspense>
+              </RouteChunkErrorBoundary>
+            )}
+          </RouteScramble>
         </main>
       </div>
     </div>
   );
 }
 
-export function AuthenticatedApp({ route }: { route: AppRoute }) {
+export function AuthenticatedApp({ route, navigationKey }: { route: AppRoute; navigationKey: number }) {
   return (
     <StoreProvider>
-      <AuthenticatedShell route={route} />
+      <AuthenticatedShell route={route} navigationKey={navigationKey} />
     </StoreProvider>
   );
 }

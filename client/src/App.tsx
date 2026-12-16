@@ -3,8 +3,9 @@ import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
 import { EndorfinLoading } from './components/ui/EndorfinLoading';
 import { RouteChunkErrorBoundary } from './components/ui/RouteChunkErrorBoundary';
+import { RouteScramble } from './components/layout/RouteScramble';
 import { useAuth } from './context/AuthContext';
-import { navigateTo, useBrowserRoute } from './hooks/useBrowserRoute';
+import { navigateTo, useBrowserLocation } from './hooks/useBrowserRoute';
 import { AuthPage } from './pages/AuthPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PrivacyPolicyPage, TermsOfServicePage } from './pages/LegalPages';
@@ -21,7 +22,7 @@ function SentryTestError(): ReactElement {
 }
 
 export default function App() {
-  const route = useBrowserRoute();
+  const { route, navigationKey } = useBrowserLocation();
   const auth = useAuth();
   const { hasLanguagePreference, setLanguage, t } = useLanguage();
   const isAuthRoute = route === 'login' || route === 'register';
@@ -71,16 +72,36 @@ export default function App() {
     const token = window.location.pathname.split('/').filter(Boolean)[1] ?? '';
     return (
       <RouteChunkErrorBoundary resetKey={`statement:${token}`}>
-        <Suspense fallback={<EndorfinLoading label={t('Loading your shared statement…')} />}>
-          <ShareStatementPage token={token} />
-        </Suspense>
+        <RouteScramble navigationKey={navigationKey}>
+          <Suspense fallback={<EndorfinLoading label={t('Loading your shared statement…')} />}>
+            <ShareStatementPage token={token} />
+          </Suspense>
+        </RouteScramble>
       </RouteChunkErrorBoundary>
     );
   }
 
-  if (route === 'privacy-policy') return <PrivacyPolicyPage />;
-  if (route === 'terms-of-service') return <TermsOfServicePage />;
-  if (route === 'not-found') return <NotFoundPage homePath={auth.user ? '/dashboard' : '/login'} />;
+  if (route === 'privacy-policy') {
+    return (
+      <RouteScramble navigationKey={navigationKey}>
+        <PrivacyPolicyPage />
+      </RouteScramble>
+    );
+  }
+  if (route === 'terms-of-service') {
+    return (
+      <RouteScramble navigationKey={navigationKey}>
+        <TermsOfServicePage />
+      </RouteScramble>
+    );
+  }
+  if (route === 'not-found') {
+    return (
+      <RouteScramble navigationKey={navigationKey}>
+        <NotFoundPage homePath={auth.user ? '/dashboard' : '/login'} />
+      </RouteScramble>
+    );
+  }
 
   if (!isAuthRoute && auth.isLoading) {
     return <EndorfinLoading label={t('Checking your session…')} />;
@@ -88,28 +109,34 @@ export default function App() {
 
   if (!isAuthRoute && auth.error) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
-        <Card className="w-full max-w-md p-6">
-          <h1 className="font-semibold">{t('Could not verify your session')}</h1>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{t(auth.error.message)}</p>
-          <Button className="mt-4" variant="primary" onClick={() => void auth.retry()}>
-            Try again
-          </Button>
-        </Card>
-      </main>
+      <RouteScramble navigationKey={navigationKey}>
+        <main className="flex min-h-[100dvh] items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
+          <Card className="w-full max-w-md p-6">
+            <h1 className="font-semibold">{t('Could not verify your session')}</h1>
+            <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{t(auth.error.message)}</p>
+            <Button className="mt-4" variant="primary" onClick={() => void auth.retry()}>
+              Try again
+            </Button>
+          </Card>
+        </main>
+      </RouteScramble>
     );
   }
 
   if (auth.user && isAuthRoute && !auth.error) return null;
 
   if (!auth.user || (isAuthRoute && auth.error)) {
-    return <AuthPage mode={route === 'register' ? 'register' : 'login'} />;
+    return (
+      <RouteScramble navigationKey={navigationKey}>
+        <AuthPage mode={route === 'register' ? 'register' : 'login'} />
+      </RouteScramble>
+    );
   }
 
   return (
     <RouteChunkErrorBoundary resetKey={route}>
       <Suspense fallback={<EndorfinLoading label={t('Loading your page…')} />}>
-        <AuthenticatedApp route={route} />
+        <AuthenticatedApp route={route} navigationKey={navigationKey} />
       </Suspense>
     </RouteChunkErrorBoundary>
   );
