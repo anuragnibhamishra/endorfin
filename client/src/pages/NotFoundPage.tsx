@@ -1,16 +1,11 @@
+import { ArrowRight } from 'lucide-react';
+import { navigateTo } from '../hooks/useBrowserRoute';
 
-import { ArrowRight } from 'lucide-react'
-import { navigateTo } from '../hooks/useBrowserRoute'
-
-export function NotFoundPage({
-  homePath,
-}: {
-  homePath: '/dashboard' | '/login'
-}) {
-  const signedIn = homePath === '/dashboard'
+export function NotFoundPage({ homePath }: { homePath: '/dashboard' | '/login' }) {
+  const signedIn = homePath === '/dashboard';
 
   function handleNavigate() {
-    navigateTo(signedIn ? 'dashboard' : 'login')
+    navigateTo(signedIn ? 'dashboard' : 'login');
   }
 
   return (
@@ -20,10 +15,7 @@ export function NotFoundPage({
         aria-labelledby="not-found-title"
       >
         {/* 404 Typography */}
-        <div
-          aria-label="404"
-          className="flex items-center justify-center gap-1 sm:gap-3"
-        >
+        <div aria-label="404" className="flex items-center justify-center gap-1 sm:gap-3">
           <span
             aria-hidden="true"
             className="text-[clamp(7rem,24vw,13rem)] font-bold leading-[0.85] tracking-[-0.09em] text-text"
@@ -47,20 +39,13 @@ export function NotFoundPage({
         </div>
 
         {/* Heading */}
-        <h1
-          id="not-found-title"
-          className="mt-9 text-2xl font-semibold tracking-tight sm:text-4xl"
-        >
-          Oops!{' '}
-          <span className="font-normal italic text-brand">
-            Page not Found
-          </span>
+        <h1 id="not-found-title" className="mt-9 text-2xl font-semibold tracking-tight sm:text-4xl">
+          Oops! <span className="font-normal italic text-brand">Page not Found</span>
         </h1>
 
         {/* Description */}
         <p className="mt-4 max-w-md text-sm leading-7 text-muted sm:text-base">
-          The page you're looking for cannot be found.
-          Take a break before trying again.
+          The page you're looking for cannot be found. Take a break before trying again.
         </p>
 
         {/* Navigation */}
@@ -71,13 +56,9 @@ export function NotFoundPage({
         >
           {signedIn ? 'Go to Dashboard' : 'Go to Sign In'}
 
-          <ArrowRight
-            size={18}
-            strokeWidth={2}
-            aria-hidden="true"
-          />
+          <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
         </button>
       </section>
     </main>
-  )
+  );
 }
