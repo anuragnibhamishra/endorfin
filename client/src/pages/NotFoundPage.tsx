@@ -1,41 +1,59 @@
-import { ArrowRight, Compass } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router';
 
 export function NotFoundPage({ homePath }: { homePath: '/dashboard' | '/login' }) {
   const signedIn = homePath === '/dashboard';
+  const navigate = useNavigate();
+
   return (
-    <main className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-neutral-50 px-4 py-12 dark:bg-neutral-950">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-pink-200/40 blur-3xl dark:bg-pink-500/10"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 -left-24 h-80 w-80 rounded-full bg-neutral-200/70 blur-3xl dark:bg-neutral-800/50"
-      />
-      <section className="relative mx-auto w-full max-w-xl text-center">
-        <a
-          href={homePath}
-          className="text-lg font-semibold tracking-tight text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:text-neutral-100"
-        >
-          Endor<span className="text-pink-600 dark:text-pink-400">Fin</span>
-        </a>
-        <div className="mx-auto mt-12 flex h-20 w-20 items-center justify-center rounded-2xl border border-pink-100 bg-white text-pink-600 shadow-sm dark:border-pink-500/20 dark:bg-neutral-900 dark:text-pink-400">
-          <Compass size={36} strokeWidth={1.5} aria-hidden="true" />
+    <main className="flex min-h-[100dvh] items-center justify-center bg-bg px-5 py-12 text-text">
+      <section
+        className="mx-auto flex w-full max-w-2xl flex-col items-center text-center"
+        aria-labelledby="not-found-title"
+      >
+        {/* 404 */}
+        <div aria-label="404" className="flex items-center justify-center gap-1 sm:gap-3">
+          <span
+            aria-hidden="true"
+            className="text-[clamp(7rem,24vw,13rem)] font-bold leading-[0.85] tracking-[-0.09em] text-text"
+          >
+            4
+          </span>
+
+          <span
+            aria-hidden="true"
+            className="text-[clamp(7rem,24vw,13rem)] font-bold leading-[0.85] tracking-[-0.09em] text-brand"
+          >
+            0
+          </span>
+
+          <span
+            aria-hidden="true"
+            className="text-[clamp(7rem,24vw,13rem)] font-bold leading-[0.85] tracking-[-0.09em] text-text"
+          >
+            4
+          </span>
         </div>
-        <p className="mt-8 text-sm font-semibold tracking-[0.2em] text-pink-700 dark:text-pink-400">404</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 sm:text-4xl">
-          We can’t find that page
+
+        {/* Heading */}
+        <h1 id="not-found-title" className="mt-9 text-2xl font-semibold tracking-tight sm:text-4xl">
+          Oops! <span className="font-normal italic text-brand">Page not Found</span>
         </h1>
-        <p className="mx-auto mt-4 max-w-md text-base leading-7 text-neutral-600 dark:text-neutral-300">
-          The link may be outdated, or the page may have moved. Let’s get you back to your finances.
+
+        {/* Description */}
+        <p className="mt-4 max-w-md text-sm leading-7 text-muted sm:text-base">
+          The page you're looking for cannot be found. Take a break before trying again.
         </p>
-        <a
-          href={homePath}
-          className="mt-8 inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-pink-600 px-5 text-sm font-medium text-white transition-colors hover:bg-pink-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500 motion-reduce:transition-none"
+
+        {/* Dashboard CTA */}
+        <button
+          onClick={() => navigate(homePath)}
+          className="mt-8 inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-brand px-7 text-sm font-semibold text-on-brand shadow-lg shadow-brand/15 transition-all duration-200 hover:brightness-110 hover:shadow-xl hover:shadow-brand/20 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand motion-reduce:transition-none"
         >
-          {signedIn ? 'Go to dashboard' : 'Go to sign in'}
-          <ArrowRight size={16} aria-hidden="true" />
-        </a>
+          {signedIn ? 'Go to Dashboard' : 'Go to Sign In'}
+
+          <ArrowRight size={18} strokeWidth={2} aria-hidden="true" />
+        </button>
       </section>
     </main>
   );
