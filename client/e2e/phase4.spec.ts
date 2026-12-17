@@ -60,8 +60,18 @@ test('serves legal drafts and a branded not-found page without authentication', 
   await expect(page.getByText('Draft — requires legal review')).toBeVisible();
 
   await page.goto('/a-page-that-does-not-exist');
-  await expect(page.getByRole('heading', { name: 'We can’t find that page' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/login');
+
+  await expect(page.getByRole('heading', { name: 'Oops! Page not Found' })).toBeVisible();
+
+  const dashboardButton = page.getByRole('button', {
+    name: 'Go to Sign In',
+  });
+
+  await expect(dashboardButton).toBeVisible();
+
+  await dashboardButton.click();
+
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test('scrambles only routed page content for in-app links and browser history', async ({ page }) => {
