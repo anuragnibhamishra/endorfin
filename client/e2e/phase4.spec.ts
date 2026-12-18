@@ -390,7 +390,9 @@ test('prefetches route chunks for offline navigation and handles an uncached pag
   await offlinePage.getByRole('link', { name: 'Expenses' }).click();
   await expect(offlinePage.getByRole('heading', { name: 'Expenses', exact: true })).toBeVisible();
   await offlinePage.getByRole('link', { name: 'Settings' }).click();
-  await expect(offlinePage.getByText("This page isn't available offline yet, reconnect to open it")).toBeVisible();
+  await expect(
+    offlinePage.getByRole('alert').getByText("This page isn't available offline yet, reconnect to open it"),
+  ).toBeVisible();
 });
 
 test('provides an installable PWA shell and passes serious/critical axe checks', async ({ page }) => {
