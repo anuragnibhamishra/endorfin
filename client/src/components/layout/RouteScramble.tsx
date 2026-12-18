@@ -2,8 +2,85 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 const SCRAMBLE_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%&*+-=?';
-const TEXT_GROUP_SELECTOR =
-  'h1,h2,h3,h4,h5,h6,p,li,a,button,label,td,th,dt,dd,legend,summary,figcaption,[role="button"],[role="link"],[role="tab"],[role="heading"]';
+const EXCLUDED_TEXT_SELECTOR = [
+  'script',
+  'style',
+  'noscript',
+  'template',
+  '[hidden]',
+  '[aria-hidden="true"]',
+  'a',
+  'button',
+  'input',
+  'textarea',
+  'select',
+  'option',
+  'label',
+  'form',
+  'fieldset',
+  'summary',
+  'details',
+  'nav',
+  'dialog',
+  '[popover]',
+  '[contenteditable]',
+  '[tabindex]',
+  '[onclick]',
+  '[oninput]',
+  '[onchange]',
+  '[onkeydown]',
+  '[onkeyup]',
+  '[onpointerdown]',
+  '[onmousedown]',
+  '[onmouseup]',
+  '[onpointerup]',
+  '[ontouchstart]',
+  '[ondblclick]',
+  '[aria-controls]',
+  '[aria-disabled]',
+  '[aria-expanded]',
+  '[aria-haspopup]',
+  '[aria-pressed]',
+  '[role="alert"]',
+  '[role="alertdialog"]',
+  '[role="button"]',
+  '[role="checkbox"]',
+  '[role="combobox"]',
+  '[role="dialog"]',
+  '[role="grid"]',
+  '[role="gridcell"]',
+  '[role="listbox"]',
+  '[role="link"]',
+  '[role="menu"]',
+  '[role="menubar"]',
+  '[role="menuitem"]',
+  '[role="menuitemcheckbox"]',
+  '[role="menuitemradio"]',
+  '[role="option"]',
+  '[role="radio"]',
+  '[role="searchbox"]',
+  '[role="slider"]',
+  '[role="spinbutton"]',
+  '[role="switch"]',
+  '[role="tab"]',
+  '[role="tablist"]',
+  '[role="textbox"]',
+  '[role="toolbar"]',
+  '[role="tooltip"]',
+  '[role="status"]',
+  '[role="tree"]',
+  '[role="treeitem"]',
+  '[role="navigation"]',
+  '[aria-current]',
+  '[aria-live]',
+  '[aria-selected]',
+  '[data-radix-popper-content-wrapper]',
+  '[data-route-scramble="off"]',
+  '[data-no-scramble]',
+  '.route-scramble-exclude',
+  '.cursor-pointer',
+].join(',');
+const TEXT_GROUP_SELECTOR = 'h1,h2,h3,h4,h5,h6,p,li,td,th,dt,dd,legend,figcaption,[role="heading"]';
 
 type ScrambleTextNode = {
   node: Text;
@@ -24,7 +101,7 @@ function collectScrambleGroups(root: HTMLElement): ScrambleGroup[] {
     const node = walker.currentNode as Text;
     const parent = node.parentElement;
     const characters = Array.from(node.data);
-    const excludedAncestor = parent?.closest('script,style,noscript,template,[hidden],[aria-hidden="true"]');
+    const excludedAncestor = parent?.closest(EXCLUDED_TEXT_SELECTOR);
     if (
       !parent ||
       !characters.some((character) => !/\s/u.test(character)) ||
@@ -148,7 +225,42 @@ export function RouteScramble({ navigationKey, children }: { navigationKey: numb
 
     const observer = new MutationObserver(runScramble);
     runScramble();
-    observer.observe(contentSource, { childList: true, characterData: true, subtree: true });
+    observer.observe(contentSource, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: [
+        'aria-controls',
+        'aria-current',
+        'aria-disabled',
+        'aria-expanded',
+        'aria-haspopup',
+        'aria-hidden',
+        'aria-live',
+        'aria-pressed',
+        'aria-selected',
+        'class',
+        'contenteditable',
+        'data-no-scramble',
+        'data-route-scramble',
+        'data-radix-popper-content-wrapper',
+        'hidden',
+        'onclick',
+        'onchange',
+        'oninput',
+        'onkeydown',
+        'onkeyup',
+        'onmousedown',
+        'onmouseup',
+        'onpointerdown',
+        'onpointerup',
+        'ontouchstart',
+        'ondblclick',
+        'role',
+        'tabindex',
+      ],
+    });
 
     return () => {
       stopped = true;
