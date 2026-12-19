@@ -52,11 +52,11 @@ export const expenseFormSchema = z.object({
   date: dateSchema,
   category: expenseCategorySchema,
   method: paymentMethodSchema,
-  description: z.string().max(120),
+  description: z.string().max(200),
 });
 
 export const incomeFormSchema = z.object({
-  source: text(80, 'Enter an income source'),
+  source: text(200, 'Enter an income source'),
   amount: rupeeAmount,
   date: dateSchema,
   note: z.string().max(120),

@@ -14,6 +14,7 @@ import {
   loadBudgetsPage,
   loadDashboardPage,
   loadExpensesPage,
+  loadImportTransactionsPage,
   loadLoansPage,
   loadSavingsPage,
   loadSettingsPage,
@@ -26,6 +27,9 @@ const ExpensesPage = lazy(() => loadExpensesPage().then((module) => ({ default: 
 const BudgetsPage = lazy(() => loadBudgetsPage().then((module) => ({ default: module.BudgetsPage })));
 const SavingsPage = lazy(() => loadSavingsPage().then((module) => ({ default: module.SavingsPage })));
 const TransactionsPage = lazy(() => loadTransactionsPage().then((module) => ({ default: module.TransactionsPage })));
+const ImportTransactionsPage = lazy(() =>
+  loadImportTransactionsPage().then((module) => ({ default: module.ImportTransactionsPage })),
+);
 const SettingsPage = lazy(() => loadSettingsPage().then((module) => ({ default: module.SettingsPage })));
 
 function AuthenticatedShell({ route, navigationKey }: { route: AppRoute; navigationKey: number }) {
@@ -127,6 +131,7 @@ function AuthenticatedShell({ route, navigationKey }: { route: AppRoute; navigat
                     {route === 'budgets' && <BudgetsPage />}
                     {route === 'savings' && <SavingsPage />}
                     {route === 'transactions' && <TransactionsPage />}
+                    {route === 'transactions-import' && <ImportTransactionsPage />}
                     {route === 'settings' && <SettingsPage />}
                   </>
                 </Suspense>

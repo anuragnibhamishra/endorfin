@@ -6,6 +6,7 @@ export const loadExpensesPage = () => import('./pages/ExpensesPage');
 export const loadBudgetsPage = () => import('./pages/BudgetsPage');
 export const loadSavingsPage = () => import('./pages/SavingsPage');
 export const loadTransactionsPage = () => import('./pages/TransactionsPage');
+export const loadImportTransactionsPage = () => import('./pages/import/ImportTransactionsPage');
 export const loadSettingsPage = () => import('./pages/SettingsPage');
 
 export async function prefetchRouteChunks(): Promise<void> {
@@ -32,6 +33,7 @@ export async function prefetchRouteChunks(): Promise<void> {
     loadBudgetsPage(),
     loadSavingsPage(),
     loadTransactionsPage(),
+    loadImportTransactionsPage().then((module) => module.preloadImportWorker()),
     loadSettingsPage(),
   ]);
   for (const result of results) {

@@ -434,3 +434,118 @@ test('provides an installable PWA shell and passes serious/critical axe checks',
     accessibility.violations.filter((violation) => ['critical', 'serious'].includes(violation.impact ?? '')),
   ).toEqual([]);
 });
+
+test('parses, reviews, imports, and undoes synthetic CSV rows without uploading the file', async ({ page }) => {
+  const importRequests: string[] = [];
+  let undoRequested = false;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/v1/imports') && request.method() === 'POST') {
+      importRequests.push(request.postData() ?? '');
+    }
+    if (request.url().includes('/api/v1/imports/') && request.url().endsWith('/undo')) {
+      undoRequested = true;
+    }
+  });
+
+  await register(page);
+  await page.getByRole('link', { name: 'Transactions' }).click();
+  await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Import CSV' }).click();
+  await page.getByLabel('Choose a CSV, TSV, or text file').setInputFiles({
+    name: 'synthetic-bank-statement.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      [
+        'Date,Description,Amount,Dr/Cr,Category,Payment method,Reference,Unused account note',
+        '14/03/2026,Synthetic import purchase,1250.00,Dr,Food,UPI,SYNTH-001,DO-NOT-SEND',
+        '15/03/2026,Synthetic import income,25000.00,Cr,,Bank transfer,SYNTH-002,DO-NOT-SEND',
+        '',
+      ].join('\r\n'),
+    ),
+  });
+
+  await expect(page.getByText('Synthetic import purchase')).toBeVisible();
+  await page.getByRole('button', { name: 'Map columns' }).click();
+  await expect(page.getByRole('heading', { name: 'Map statement columns' })).toBeVisible();
+  await page.getByRole('button', { name: 'Review rows' }).click();
+  await expect(page.getByRole('table', { name: 'Imported transactions' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Description for row 1' })).toHaveValue('Synthetic import purchase');
+  await expect(page.getByRole('button', { name: 'Import 2 selected' })).toBeEnabled();
+
+  const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(
+    accessibility.violations.filter((violation) => ['critical', 'serious'].includes(violation.impact ?? '')),
+  ).toEqual([]);
+
+  const firstRow = page.getByRole('checkbox', { name: 'Include row 1' });
+  await firstRow.focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Selected rows').locator('..')).toContainText('1');
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Import 2 selected' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Import 2 selected' }).click();
+  await page
+    .getByRole('dialog', { name: 'Confirm transaction import' })
+    .getByRole('button', { name: 'Import selected rows' })
+    .click();
+
+  await expect(page.getByRole('heading', { name: 'Import complete', exact: true })).toBeVisible();
+  await expect(page.getByText('2 imported · 0 skipped')).toBeVisible();
+  expect(importRequests).toHaveLength(1);
+  expect(importRequests[0]).not.toContain('Date,Description');
+  expect(importRequests[0]).not.toContain('DO-NOT-SEND');
+  expect(JSON.parse(importRequests[0]).rows).toHaveLength(2);
+
+  await page.getByRole('button', { name: 'Undo this import' }).click();
+  await page.getByRole('dialog', { name: 'Undo this import?' }).getByRole('button', { name: 'Undo import' }).click();
+  await expect(page.getByRole('button', { name: 'Import undone' })).toBeDisabled();
+  expect(undoRequested).toBe(true);
+  await expect
+    .poll(async () => {
+      const data = await getAppData(page);
+      return { expenses: data.expenses.length, incomes: data.incomes.length };
+    })
+    .toEqual({ expenses: 0, incomes: 0 });
+});
+
+test('keeps statement preview available offline and never queues CSV imports', async ({ page, context }) => {
+  await register(page);
+  await page.getByRole('link', { name: 'Transactions' }).click();
+  await page.getByRole('button', { name: 'Import CSV' }).click();
+  await context.setOffline(true);
+  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+
+  await page.getByLabel('Choose a CSV, TSV, or text file').setInputFiles({
+    name: 'synthetic-offline-statement.tsv',
+    mimeType: 'text/tab-separated-values',
+    buffer: Buffer.from(
+      ['Date\tNarration\tWithdrawal\tDeposit', '16/03/2026\tOffline synthetic expense\t500\t'].join('\r\n'),
+    ),
+  });
+  await expect(page.getByText('Offline synthetic expense')).toBeVisible();
+  await page.getByRole('button', { name: 'Map columns' }).click();
+  await page.getByRole('button', { name: 'Review rows' }).click();
+
+  await expect(
+    page.getByText(
+      'You are offline. Preview and review work here, but importing requires a connection. Rows will not be queued.',
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Import 1 selected' })).toBeDisabled();
+  expect(
+    await page.evaluate(() =>
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('endorfin:outbox:v1:'))
+        .flatMap((key) => JSON.parse(localStorage.getItem(key) ?? '[]')),
+    ),
+  ).toEqual([]);
+
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page.getByRole('heading', { name: 'Import transactions' })).toBeVisible();
+
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await page.goBack();
+  await expect(page).toHaveURL(/\/transactions\/import$/);
+  await expect(page.getByRole('heading', { name: 'Import transactions' })).toBeVisible();
+});

@@ -9,7 +9,8 @@
     "./date": "./src/date.ts",
     "./finance": "./src/finance.ts",
     "./timezone": "./src/timezone.ts",
-    "./reminder-candidates": "./src/reminder-candidates.ts"
+    "./reminder-candidates": "./src/reminder-candidates.ts",
+    "./import": "./src/import/index.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

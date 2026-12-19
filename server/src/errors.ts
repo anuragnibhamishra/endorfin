@@ -55,6 +55,8 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
     });
   }
 
-  request.log.error({ err: error }, 'Unhandled request error');
+  if (!request.url.startsWith('/api/v1/imports')) {
+    request.log.error({ err: error }, 'Unhandled request error');
+  }
   return reply.status(500).send({ error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred.' } });
 }

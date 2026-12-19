@@ -49,7 +49,12 @@ function createAppDataSchema<T extends z.ZodTypeAny>(money: T) {
         amount: money,
         category: z.enum(EXPENSE_CATEGORIES),
         method: z.enum(PAYMENT_METHODS),
-        description: z.string().max(120),
+        description: z.string().max(200),
+        importId: z.string().uuid().optional(),
+        importFingerprint: z
+          .string()
+          .regex(/^[a-f0-9]{64}$/)
+          .optional(),
       }),
     ),
     incomes: z.array(
@@ -59,6 +64,11 @@ function createAppDataSchema<T extends z.ZodTypeAny>(money: T) {
         amount: money,
         source: z.string().min(1),
         note: z.string().max(120).optional(),
+        importId: z.string().uuid().optional(),
+        importFingerprint: z
+          .string()
+          .regex(/^[a-f0-9]{64}$/)
+          .optional(),
       }),
     ),
     budgets: z.array(
@@ -121,7 +131,7 @@ export const expenseRecordSchema = z
     amountPaise: positivePaiseStringSchema,
     category: z.enum(EXPENSE_CATEGORIES),
     method: z.enum(PAYMENT_METHODS),
-    description: z.string().max(120),
+    description: z.string().max(200),
   })
   .strict();
 
@@ -129,7 +139,7 @@ export const incomeRecordSchema = z
   .object({
     date: dateSchema,
     amountPaise: positivePaiseStringSchema,
-    source: z.string().trim().min(1).max(80),
+    source: z.string().trim().min(1).max(200),
     note: z.string().max(120).optional(),
   })
   .strict();

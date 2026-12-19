@@ -1,5 +1,11 @@
 # Changelog
 
+## CSV transaction imports
+
+- Added a browser-only, three-step CSV/TSV/text transaction import wizard with worker parsing, column mapping, local duplicate review, category suggestions, and undo.
+- Added user-scoped, atomic import APIs with server-recomputed fingerprints, idempotency, demo caps, RLS on the import metadata table, and import-safe logging/Sentry handling.
+- Added import summaries and transactions-page filtering, documented the privacy behavior, and added synthetic parsing and integration coverage.
+
 ## Phase 2 backend foundation
 
 - Split the project into `client/`, `server/`, and `shared/` workspaces and added a Fastify/Prisma/PostgreSQL API.
