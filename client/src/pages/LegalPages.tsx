@@ -17,6 +17,11 @@ const privacySections: LegalSection[] = [
       'Document the information the service actually processes, how it is obtained, which fields are optional, and whether any sensitive or financial information is involved. Verify this inventory against the production service.',
   },
   {
+    title: 'CSV statement imports',
+    content:
+      'CSV, TSV, and text statements are parsed entirely in your browser. The original file and its file name are never uploaded or stored. Statement row contents stay on your device until you confirm Import; then only the selected, normalized income and expense rows are sent to EndorFin. The service stores the resulting transactions and import metadata needed for duplicate protection and undo, not the original file. Optional saved column mappings contain column choices only and remain in this browser’s local storage.',
+  },
+  {
     title: 'Purposes and legal basis',
     content:
       'For each verified use of information, state its purpose and the applicable legal basis where required. Do not publish purposes or legal bases that have not been confirmed.',

@@ -47,6 +47,8 @@ export interface Expense {
   category: ExpenseCategory;
   method: PaymentMethod;
   description: string;
+  importId?: string;
+  importFingerprint?: string;
 }
 
 export interface Income {
@@ -55,6 +57,8 @@ export interface Income {
   amount: Paise;
   source: string;
   note?: string;
+  importId?: string;
+  importFingerprint?: string;
 }
 
 export interface Budget {
@@ -119,4 +123,5 @@ export interface Txn {
   amount: Paise;
   direction: 'in' | 'out';
   source: { kind: 'expense' | 'income' | 'loan' | 'payment' | 'saving'; id: ID };
+  importId?: string;
 }

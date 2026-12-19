@@ -18,6 +18,7 @@ import { getReminderWorkerStatus } from './reminder-worker.js';
 import { registerReminderRoutes } from './reminders.js';
 import { registerResourceRoutes } from './resources.js';
 import { registerTransactionRoutes } from './transactions.js';
+import { registerImportRoutes } from './imports.js';
 import { registerLoanStatementRoutes } from './loan-statements.js';
 
 export async function createApp(options: { googleOAuthProvider?: GoogleOAuthProvider } = {}) {
@@ -58,8 +59,10 @@ export async function createApp(options: { googleOAuthProvider?: GoogleOAuthProv
     reply.header('x-request-id', request.id);
     return payload;
   });
-  app.addHook('onError', async (_request, _reply, error) => {
-    if ((error.statusCode ?? 500) >= 500) Sentry.captureException(error);
+  app.addHook('onError', async (request, _reply, error) => {
+    if (!request.url.startsWith('/api/v1/imports') && (error.statusCode ?? 500) >= 500) {
+      Sentry.captureException(error);
+    }
   });
   app.addHook('onRequest', async (request) => {
     if (request.url.startsWith('/api/v1/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
@@ -96,6 +99,7 @@ export async function createApp(options: { googleOAuthProvider?: GoogleOAuthProv
   );
   await app.register(registerResourceRoutes, { prefix: '/api/v1' });
   await app.register(registerTransactionRoutes, { prefix: '/api/v1' });
+  await app.register(registerImportRoutes, { prefix: '/api/v1' });
   await app.register(registerReminderRoutes, { prefix: '/api/v1' });
   await app.register(registerLoanStatementRoutes, { prefix: '/api/v1' });
 

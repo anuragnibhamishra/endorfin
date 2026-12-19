@@ -59,6 +59,8 @@ function serializeTransaction(record: {
   source: string | null;
   description: string;
   note: string | null;
+  importId: string | null;
+  importFingerprint: string | null;
   createdAt: Date;
   updatedAt: Date;
 }) {
@@ -70,6 +72,8 @@ function serializeTransaction(record: {
       category: record.category,
       method: fromDatabasePaymentMethod(record.paymentMethod),
       description: record.description,
+      ...(record.importId ? { importId: record.importId } : {}),
+      ...(record.importFingerprint ? { importFingerprint: record.importFingerprint } : {}),
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
     };
@@ -80,6 +84,8 @@ function serializeTransaction(record: {
     amountPaise: record.amountPaise.toString(),
     source: record.source,
     note: record.note,
+    ...(record.importId ? { importId: record.importId } : {}),
+    ...(record.importFingerprint ? { importFingerprint: record.importFingerprint } : {}),
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   };
@@ -937,6 +943,8 @@ export async function registerResourceRoutes(app: FastifyInstance) {
           category: record.category,
           method: fromDatabasePaymentMethod(record.paymentMethod),
           description: record.description,
+          ...(record.importId ? { importId: record.importId } : {}),
+          ...(record.importFingerprint ? { importFingerprint: record.importFingerprint } : {}),
         })),
       incomes: transactions
         .filter((record) => record.kind === 'income')
@@ -946,6 +954,8 @@ export async function registerResourceRoutes(app: FastifyInstance) {
           amount: record.amountPaise.toString(),
           source: record.source,
           ...(record.note ? { note: record.note } : {}),
+          ...(record.importId ? { importId: record.importId } : {}),
+          ...(record.importFingerprint ? { importFingerprint: record.importFingerprint } : {}),
         })),
       budgets: budgets.map((budget) => ({
         id: budget.id,

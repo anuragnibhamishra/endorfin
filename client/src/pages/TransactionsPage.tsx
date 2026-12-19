@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeftRight, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, FileUp, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Button, IconButton } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Card, EmptyState, PageHeader } from '../components/ui/Card';
@@ -20,6 +20,7 @@ import { formatDate, formatINR } from '../lib/format';
 import { roundPaise } from '../domain/money';
 import { EXPENSE_CATEGORIES } from '../types';
 import type { Txn, TxnType } from '../types';
+import { navigateTo } from '../hooks/useBrowserRoute';
 
 const PAGE = 50;
 const CATEGORIES = [...EXPENSE_CATEGORIES, 'Income', 'Lending', 'Borrowing', 'Savings'];
@@ -62,6 +63,9 @@ export function TransactionsPage() {
   const [limit, setLimit] = useState(PAGE);
   const [editing, setEditing] = useState<Txn | null>(null);
   const [adding, setAdding] = useState<'expense' | 'income' | null>(null);
+  const [importIdFilter, setImportIdFilter] = useState(() =>
+    new URLSearchParams(window.location.search).get('importId'),
+  );
 
   const all = useMemo(() => buildTransactions(data), [data]);
   const rows = useMemo(() => {
@@ -69,22 +73,25 @@ export function TransactionsPage() {
     return all.filter(
       (t) =>
         (type === 'all' || t.type === type) &&
+        (!importIdFilter || t.importId === importIdFilter) &&
         (category === 'all' || t.category === category) &&
         (!from || t.date >= from) &&
         (!to || t.date <= to) &&
         (!q || `${t.title} ${t.detail} ${t.category} ${TXN_LABELS[t.type]} ${t.amount}`.toLowerCase().includes(q)),
     );
-  }, [all, type, category, from, to, query]);
+  }, [all, category, from, importIdFilter, query, to, type]);
 
   const moneyIn = roundPaise(rows.filter((t) => t.direction === 'in').reduce((s, t) => s + t.amount, 0));
   const moneyOut = roundPaise(rows.filter((t) => t.direction === 'out').reduce((s, t) => s + t.amount, 0));
-  const filtered = type !== 'all' || category !== 'all' || !!from || !!to || !!query;
+  const filtered = type !== 'all' || category !== 'all' || !!from || !!to || !!query || !!importIdFilter;
   const clear = () => {
     setType('all');
     setCategory('all');
     setFrom('');
     setTo('');
     setQuery('');
+    setImportIdFilter(null);
+    if (window.location.search) window.history.replaceState(window.history.state, '', '/transactions');
     setLimit(PAGE);
   };
 
@@ -110,11 +117,22 @@ export function TransactionsPage() {
             <Button variant="primary" icon={<Plus size={16} />} onClick={() => setAdding('expense')}>
               Add expense
             </Button>
+            <Button icon={<FileUp size={16} />} onClick={() => navigateTo('transactions/import')}>
+              Import CSV
+            </Button>
           </>
         }
       />
 
       <Card>
+        {importIdFilter && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-4 py-3 text-sm dark:border-neutral-800">
+            <span>Showing transactions from this import.</span>
+            <Button variant="ghost" onClick={clear}>
+              Show all transactions
+            </Button>
+          </div>
+        )}
         {all.length === 0 ? (
           <EmptyState
             icon={ArrowLeftRight}

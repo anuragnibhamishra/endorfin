@@ -5,7 +5,16 @@ import { startReminderWorker } from './reminder-worker.js';
 import * as Sentry from '@sentry/node';
 
 if (env.SENTRY_DSN) {
-  Sentry.init({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV });
+  Sentry.init({
+    dsn: env.SENTRY_DSN,
+    environment: env.NODE_ENV,
+    beforeSend(event) {
+      if (event.request?.url?.includes('/api/v1/imports') && event.request.data !== undefined) {
+        delete event.request.data;
+      }
+      return event;
+    },
+  });
 }
 const app = await createApp();
 let stopReminderWorker: (() => Promise<void>) | undefined;

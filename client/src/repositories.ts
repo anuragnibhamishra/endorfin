@@ -3,6 +3,7 @@ import {
   apiAppDataSchema,
   apiErrorSchema,
   appDataSchema,
+  createImportRequestSchema,
   budgetRecordSchema,
   expenseRecordSchema,
   incomeRecordSchema,
@@ -12,6 +13,7 @@ import {
   savingsEntryRecordSchema,
   savingsGoalRecordSchema,
   userPreferencesSchema,
+  type ImportRow,
 } from '@endorfin/shared';
 import { loginFormSchema, registerFormSchema } from './schemas';
 import {
@@ -168,6 +170,37 @@ const reminderListSchema = z.object({
   ),
   unreadCount: z.number().int().nonnegative(),
 });
+const importResultSchema = z.object({
+  importId: z.string().uuid(),
+  rowCount: z.number().int().nonnegative(),
+  insertedCount: z.number().int().nonnegative(),
+  skippedCount: z.number().int().nonnegative(),
+  totalIncomePaise: z.string(),
+  totalExpensePaise: z.string(),
+  dateFrom: z.string(),
+  dateTo: z.string(),
+  createdAt: z.string(),
+  undoneAt: z.string().nullable(),
+});
+const importExistingSchema = z.object({
+  fingerprints: z.array(z.string()),
+  transactions: z.array(
+    z.object({
+      date: z.string(),
+      amountPaise: z.string(),
+      type: z.enum(['income', 'expense']),
+    }),
+  ),
+});
+const importHistorySchema = z.object({ items: z.array(importResultSchema) });
+const importUndoSchema = z.object({
+  importId: z.string().uuid(),
+  deletedCount: z.number().int().nonnegative(),
+  undoneAt: z.string(),
+});
+
+export type ImportResult = z.infer<typeof importResultSchema>;
+export type ExistingImportTransactions = z.infer<typeof importExistingSchema>;
 
 function canRefresh(path: string) {
   return !['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'].includes(path);
@@ -326,6 +359,32 @@ export class ApiReminderRepository {
       method: 'POST',
     });
     return result.updated;
+  }
+}
+
+export class ApiImportRepository {
+  async existing(from: string, to: string): Promise<ExistingImportTransactions> {
+    const query = new URLSearchParams({ from, to });
+    return getJson(`/imports/existing?${query}`, importExistingSchema);
+  }
+
+  create(importId: string, rows: ImportRow[]): Promise<ImportResult> {
+    if (!browserIsOnline()) {
+      throw new ApiError(0, 'IMPORT_OFFLINE', 'Reconnect to import transactions. No rows were queued.');
+    }
+    const body = createImportRequestSchema.parse({ importId, rows });
+    return getJson('/imports', importResultSchema, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  history(): Promise<ImportResult[]> {
+    return getJson('/imports', importHistorySchema).then((response) => response.items);
+  }
+
+  async undo(importId: string): Promise<void> {
+    if (!browserIsOnline()) {
+      throw new ApiError(0, 'IMPORT_OFFLINE', 'Reconnect to undo this import.');
+    }
+    await getJson(`/imports/${encodeURIComponent(importId)}/undo`, importUndoSchema, { method: 'POST' });
   }
 }
 

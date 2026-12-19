@@ -43,6 +43,7 @@ The app runs on free hosting tiers, so the first request after a quiet period ca
 **Transactions and dashboard**
 
 - One transaction list for expenses, income, loans, repayments and savings, with search, type, category and date filters
+- Import income and expense transactions from CSV, TSV or text statements with a browser-only three-step review wizard, duplicate checks and undo
 - Dashboard with net position, receivables, payables, net interest, income vs expenses and spending by category
 - Upcoming reminders for dues
 

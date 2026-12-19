@@ -2,8 +2,8 @@ import { startTransition, useEffect, useState } from 'react';
 import { NAV } from '../components/layout/nav';
 import type { Route } from '../components/layout/nav';
 
-export type AppPath = Route | 'login' | 'register' | 'privacy-policy' | 'terms-of-service';
-export type AppRoute = AppPath | 'statement' | 'not-found';
+export type AppPath = Route | 'transactions/import' | 'login' | 'register' | 'privacy-policy' | 'terms-of-service';
+export type AppRoute = AppPath | 'transactions-import' | 'statement' | 'not-found';
 
 export interface BrowserLocation {
   route: AppRoute;
@@ -11,9 +11,20 @@ export interface BrowserLocation {
   navigationKey: number;
 }
 
+let navigationGuard: (() => boolean) | null = null;
+let ignoreRestoredPopState = false;
+
+export function registerNavigationGuard(guard: () => boolean): () => void {
+  navigationGuard = guard;
+  return () => {
+    if (navigationGuard === guard) navigationGuard = null;
+  };
+}
+
 export function routeFromPath(pathname: string): AppRoute {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (path === '/') return 'dashboard';
+  if (path === '/transactions/import') return 'transactions-import';
   if (/^\/statement\/[^/]+$/.test(path)) return 'statement';
   const route = path.slice(1);
   if (route === 'login' || route === 'register' || route === 'privacy-policy' || route === 'terms-of-service') {
@@ -25,6 +36,7 @@ export function routeFromPath(pathname: string): AppRoute {
 function navigateToPath(path: string, replace = false): void {
   const destination = new URL(path, window.location.href);
   if (window.location.pathname === destination.pathname) return;
+  if (navigationGuard && !navigationGuard()) return;
   startTransition(() => {
     const url = `${destination.pathname}${destination.search}${destination.hash}`;
     if (replace) window.history.replaceState(null, '', url);
@@ -48,7 +60,16 @@ export function useBrowserLocation(): BrowserLocation {
       window.history.replaceState(null, '', '/dashboard');
     }
 
-    const onChange = () => {
+    const onChange = (event: PopStateEvent) => {
+      if (ignoreRestoredPopState) {
+        ignoreRestoredPopState = false;
+        return;
+      }
+      if (event.isTrusted && navigationGuard && !navigationGuard()) {
+        ignoreRestoredPopState = true;
+        window.history.forward();
+        return;
+      }
       const pathname = window.location.pathname;
       startTransition(() =>
         setLocation((current) => ({

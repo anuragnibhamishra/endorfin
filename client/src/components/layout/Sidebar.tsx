@@ -214,7 +214,7 @@ export function Sidebar({
           aria-label={t('Main')}
         >
           {NAV.map(({ route: itemRoute, label, icon: Icon }) => {
-            const active = itemRoute === route;
+            const active = itemRoute === route || (route === 'transactions-import' && itemRoute === 'transactions');
             const translatedLabel = t(label);
             return (
               <a

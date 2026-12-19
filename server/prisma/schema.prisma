@@ -96,6 +96,7 @@ model User {
   reminderPreferences ReminderPreferences?
   reminders           Reminder[]
   loanShares          LoanShare[]
+  imports             Import[]
   createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -124,25 +125,49 @@ model RefreshSession {
 }
 
 model Transaction {
-  id            String           @id @default(uuid()) @db.Uuid
-  userId        String           @map("user_id") @db.Uuid
-  kind          TransactionKind
-  occurredOn    DateTime         @map("occurred_on") @db.Date
-  amountPaise   BigInt           @map("amount_paise")
-  category      ExpenseCategory?
-  paymentMethod PaymentMethod?   @map("payment_method")
-  source        String?          @db.VarChar(80)
-  description   String           @default("") @db.VarChar(120)
-  note          String?          @db.VarChar(120)
-  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                String           @id @default(uuid()) @db.Uuid
+  userId            String           @map("user_id") @db.Uuid
+  kind              TransactionKind
+  occurredOn        DateTime         @map("occurred_on") @db.Date
+  amountPaise       BigInt           @map("amount_paise")
+  category          ExpenseCategory?
+  paymentMethod     PaymentMethod?   @map("payment_method")
+  source            String?          @db.VarChar(200)
+  description       String           @default("") @db.VarChar(200)
+  note              String?          @db.VarChar(120)
+  recordSource      String           @default("manual") @map("record_source") @db.VarChar(20)
+  importId          String?          @map("import_id") @db.Uuid
+  externalRef       String?          @map("external_ref") @db.VarChar(120)
+  importFingerprint String?          @map("import_fingerprint") @db.VarChar(64)
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  import            Import?          @relation(fields: [importId], references: [id], onDelete: SetNull)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@unique([id, userId])
   @@index([userId, occurredOn(sort: Desc), id(sort: Desc)])
   @@index([userId, kind, occurredOn(sort: Desc), id(sort: Desc)])
   @@index([userId, category, occurredOn(sort: Desc)])
   @@map("transactions")
+}
+
+model Import {
+  id                String        @id @db.Uuid
+  userId            String        @map("user_id") @db.Uuid
+  rowCount          Int           @map("row_count")
+  insertedCount     Int           @map("inserted_count")
+  skippedCount      Int           @map("skipped_count")
+  totalIncomePaise  BigInt        @default(0) @map("total_income_paise")
+  totalExpensePaise BigInt        @default(0) @map("total_expense_paise")
+  dateFrom          DateTime      @map("date_from") @db.Date
+  dateTo            DateTime      @map("date_to") @db.Date
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  undoneAt          DateTime?     @map("undone_at") @db.Timestamptz(6)
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions      Transaction[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("imports")
 }
 
 model Loan {

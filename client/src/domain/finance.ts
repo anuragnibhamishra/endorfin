@@ -81,6 +81,7 @@ export function buildTransactions(data: AppData): Txn[] {
       amount: expense.amount,
       direction: 'out',
       source: { kind: 'expense', id: expense.id },
+      ...(expense.importId ? { importId: expense.importId } : {}),
     });
   }
   for (const income of data.incomes) {
@@ -94,6 +95,7 @@ export function buildTransactions(data: AppData): Txn[] {
       amount: income.amount,
       direction: 'in',
       source: { kind: 'income', id: income.id },
+      ...(income.importId ? { importId: income.importId } : {}),
     });
   }
   for (const loan of data.loans) {

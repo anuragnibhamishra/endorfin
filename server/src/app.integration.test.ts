@@ -53,7 +53,12 @@ async function createDemoAccount(forwardedIp: string) {
   return { agent, user: response.body.user };
 }
 
-async function expectNotFound(agent: Agent, method: 'get' | 'put' | 'patch' | 'delete', path: string, body?: object) {
+async function expectNotFound(
+  agent: Agent,
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete',
+  path: string,
+  body?: object,
+) {
   const call = agent[method](path);
   if (body) call.send(body);
   const response = await call;
@@ -272,6 +277,128 @@ describe('authentication', () => {
   });
 });
 
+describe('transaction CSV imports', () => {
+  const expenseRow = (description = 'Synthetic cafe') => ({
+    date: '2026-03-14',
+    type: 'expense' as const,
+    amountPaise: '2500',
+    description,
+    category: 'Food' as const,
+    paymentMethod: 'UPI' as const,
+  });
+
+  it('inserts atomically, is idempotent by import ID, and skips exact re-imports', async () => {
+    const { agent } = await createAccount('CSV Import Owner');
+    const importId = randomUUID();
+    const payload = { importId, rows: [expenseRow()] };
+
+    const first = await agent.post('/api/v1/imports').send(payload);
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    expect(first.body).toMatchObject({ importId, rowCount: 1, insertedCount: 1, skippedCount: 0 });
+
+    const repeatedId = await agent.post('/api/v1/imports').send(payload);
+    expect(repeatedId.status).toBe(200);
+    expect(repeatedId.body.insertedCount).toBe(1);
+
+    const repeatedRows = await agent.post('/api/v1/imports').send({ importId: randomUUID(), rows: payload.rows });
+    expect(repeatedRows.status).toBe(201);
+    expect(repeatedRows.body).toMatchObject({ rowCount: 1, insertedCount: 0, skippedCount: 1 });
+    expect((await agent.get('/api/v1/app-data')).body.expenses).toHaveLength(1);
+    expect((await agent.get('/api/v1/transactions?limit=100')).body.items).toHaveLength(1);
+  });
+
+  it('keeps genuinely identical rows by occurrence and permits the same fingerprint for other users', async () => {
+    const firstOwner = await createAccount('CSV Owner One');
+    const secondOwner = await createAccount('CSV Owner Two');
+    const rows = [expenseRow('Synthetic tea'), expenseRow('Synthetic tea')];
+    const first = await firstOwner.agent.post('/api/v1/imports').send({ importId: randomUUID(), rows });
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    expect(first.body.insertedCount).toBe(2);
+
+    const otherOwner = await secondOwner.agent
+      .post('/api/v1/imports')
+      .send({ importId: randomUUID(), rows: [rows[0]] });
+    expect(otherOwner.status, JSON.stringify(otherOwner.body)).toBe(201);
+    expect(otherOwner.body.insertedCount).toBe(1);
+    expect((await firstOwner.agent.get('/api/v1/app-data')).body.expenses).toHaveLength(2);
+    expect((await secondOwner.agent.get('/api/v1/app-data')).body.expenses).toHaveLength(1);
+  });
+
+  it('hides another user’s import and fingerprints and rejects cross-owner undo', async () => {
+    const owner = await createAccount('Import Private Owner');
+    const other = await createAccount('Import Private Other');
+    const importId = randomUUID();
+    await owner.agent.post('/api/v1/imports').send({ importId, rows: [expenseRow()] });
+
+    expect((await other.agent.get('/api/v1/imports')).body.items).toEqual([]);
+    expect((await other.agent.get('/api/v1/imports/existing?from=2026-03-01&to=2026-03-31')).body.fingerprints).toEqual(
+      [],
+    );
+    await expectNotFound(other.agent, 'post', `/api/v1/imports/${importId}/undo`);
+    const collision = await other.agent.post('/api/v1/imports').send({ importId, rows: [expenseRow()] });
+    expect(collision.status).toBe(404);
+  });
+
+  it('returns row indices only for invalid rows and rejects the row limit', async () => {
+    const { agent } = await createAccount('CSV Validation Owner');
+    const invalid = await agent.post('/api/v1/imports').send({
+      importId: randomUUID(),
+      rows: [{ ...expenseRow('Do not echo this description'), amountPaise: '0' }],
+    });
+    expect(invalid.status).toBe(422);
+    expect(JSON.stringify(invalid.body)).not.toContain('Do not echo this description');
+    expect(invalid.body.error.details).toEqual([{ path: '1', message: 'Invalid row.' }]);
+
+    const overLimit = await agent.post('/api/v1/imports').send({
+      importId: randomUUID(),
+      rows: Array.from({ length: 5_001 }, () => expenseRow()),
+    });
+    expect(overLimit.status).toBe(422);
+  });
+
+  it('undoes only its own rows and is idempotent', async () => {
+    const { agent } = await createAccount('CSV Undo Owner');
+    const importId = randomUUID();
+    await agent.post('/api/v1/expenses').send({
+      date: '2026-03-14',
+      amountPaise: '100',
+      category: 'Food',
+      method: 'Cash',
+      description: 'Manual synthetic expense',
+    });
+    await agent.post('/api/v1/imports').send({ importId, rows: [expenseRow()] });
+
+    const firstUndo = await agent.post(`/api/v1/imports/${importId}/undo`);
+    expect(firstUndo.status).toBe(200);
+    expect(firstUndo.body.deletedCount).toBe(1);
+    expect((await agent.post(`/api/v1/imports/${importId}/undo`)).body.deletedCount).toBe(0);
+    expect((await agent.get('/api/v1/app-data')).body.expenses).toHaveLength(1);
+  });
+
+  it('applies demo import caps and rate limits requests per authenticated user', async () => {
+    const { agent } = await createDemoAccount('198.51.100.91');
+    const tooMany = await agent.post('/api/v1/imports').send({
+      importId: randomUUID(),
+      rows: Array.from({ length: 101 }, (_, index) => ({
+        ...expenseRow(`Synthetic demo expense ${index}`),
+        date: '2026-03-14',
+        amountPaise: String(index + 1),
+      })),
+    });
+    expect(tooMany.status).toBe(429);
+    expect(tooMany.body.error.code).toBe('DEMO_IMPORT_LIMIT_REACHED');
+
+    const rateLimitedAccount = await createDemoAccount('198.51.100.92');
+    let response;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      response = await rateLimitedAccount.agent.get('/api/v1/imports');
+      expect(response.status).toBe(200);
+    }
+    response = await rateLimitedAccount.agent.get('/api/v1/imports');
+    expect(response.status).toBe(429);
+  });
+});
+
 describe('user-scoped resources', () => {
   it('hides another user’s records from reads, updates, deletes, feeds, and app data', async () => {
     const owner = await createAccount('Owner');
@@ -284,6 +411,7 @@ describe('user-scoped resources', () => {
       method: 'UPI',
       description: 'Owner expense',
     });
+
     const income = await other.agent.post('/api/v1/incomes').send({
       date: '2026-04-03',
       amountPaise: '500000',
