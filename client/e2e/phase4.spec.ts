@@ -27,6 +27,13 @@ async function register(page: Page) {
   return email;
 }
 
+async function useDemoAccount(page: Page) {
+  await page.goto('/login');
+  await chooseEnglish(page);
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+}
+
 async function getAppData(page: Page) {
   return page.evaluate(async () => {
     const response = await fetch('/api/v1/app-data');
@@ -251,10 +258,7 @@ test('creates a budget and shows its over-budget state', async ({ page }) => {
 });
 
 test('creates a fresh seeded demo account', async ({ page }) => {
-  await page.goto('/login');
-  await chooseEnglish(page);
-  await page.getByRole('button', { name: 'Try demo' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await useDemoAccount(page);
 
   await expect
     .poll(async () => {
@@ -437,6 +441,7 @@ test('provides an installable PWA shell and passes serious/critical axe checks',
 
 test('parses, reviews, imports, and undoes synthetic CSV rows without uploading the file', async ({ page }) => {
   const importRequests: string[] = [];
+  const appContent = page.locator('.route-scramble-content:not(.route-scramble-snapshot)');
   let undoRequested = false;
   page.on('request', (request) => {
     if (request.url().endsWith('/api/v1/imports') && request.method() === 'POST') {
@@ -451,7 +456,9 @@ test('parses, reviews, imports, and undoes synthetic CSV rows without uploading 
   await page.getByRole('link', { name: 'Transactions' }).click();
   await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Import CSV' }).click();
-  await page.getByLabel('Choose a CSV, TSV, or text file').setInputFiles({
+  const fileInput = page.getByLabel('Choose a CSV, TSV, or text file');
+  await expect(fileInput).toHaveCount(1);
+  await fileInput.setInputFiles({
     name: 'synthetic-bank-statement.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(
@@ -464,7 +471,7 @@ test('parses, reviews, imports, and undoes synthetic CSV rows without uploading 
     ),
   });
 
-  await expect(page.getByText('Synthetic import purchase')).toBeVisible();
+  await expect(appContent.getByText('Synthetic import purchase')).toBeVisible();
   await page.getByRole('button', { name: 'Map columns' }).click();
   await expect(page.getByRole('heading', { name: 'Map statement columns' })).toBeVisible();
   await page.getByRole('button', { name: 'Review rows' }).click();
@@ -480,7 +487,7 @@ test('parses, reviews, imports, and undoes synthetic CSV rows without uploading 
   const firstRow = page.getByRole('checkbox', { name: 'Include row 1' });
   await firstRow.focus();
   await page.keyboard.press('Space');
-  await expect(page.getByText('Selected rows').locator('..')).toContainText('1');
+  await expect(appContent.getByText('Selected rows').locator('..')).toContainText('1');
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: 'Import 2 selected' })).toBeEnabled();
   await page.getByRole('button', { name: 'Import 2 selected' }).click();
@@ -489,8 +496,8 @@ test('parses, reviews, imports, and undoes synthetic CSV rows without uploading 
     .getByRole('button', { name: 'Import selected rows' })
     .click();
 
-  await expect(page.getByRole('heading', { name: 'Import complete', exact: true })).toBeVisible();
-  await expect(page.getByText('2 imported · 0 skipped')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Import complete', exact: true, level: 1 })).toBeVisible();
+  await expect(appContent.getByText('2 imported · 0 skipped')).toBeVisible();
   expect(importRequests).toHaveLength(1);
   expect(importRequests[0]).not.toContain('Date,Description');
   expect(importRequests[0]).not.toContain('DO-NOT-SEND');
@@ -509,25 +516,28 @@ test('parses, reviews, imports, and undoes synthetic CSV rows without uploading 
 });
 
 test('keeps statement preview available offline and never queues CSV imports', async ({ page, context }) => {
-  await register(page);
+  const appContent = page.locator('.route-scramble-content:not(.route-scramble-snapshot)');
+  await useDemoAccount(page);
   await page.getByRole('link', { name: 'Transactions' }).click();
   await page.getByRole('button', { name: 'Import CSV' }).click();
   await context.setOffline(true);
   await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
 
-  await page.getByLabel('Choose a CSV, TSV, or text file').setInputFiles({
+  const fileInput = page.getByLabel('Choose a CSV, TSV, or text file');
+  await expect(fileInput).toHaveCount(1);
+  await fileInput.setInputFiles({
     name: 'synthetic-offline-statement.tsv',
     mimeType: 'text/tab-separated-values',
     buffer: Buffer.from(
       ['Date\tNarration\tWithdrawal\tDeposit', '16/03/2026\tOffline synthetic expense\t500\t'].join('\r\n'),
     ),
   });
-  await expect(page.getByText('Offline synthetic expense')).toBeVisible();
+  await expect(appContent.getByText('Offline synthetic expense')).toBeVisible();
   await page.getByRole('button', { name: 'Map columns' }).click();
   await page.getByRole('button', { name: 'Review rows' }).click();
 
   await expect(
-    page.getByText(
+    appContent.getByText(
       'You are offline. Preview and review work here, but importing requires a connection. Rows will not be queued.',
     ),
   ).toBeVisible();

@@ -191,6 +191,8 @@ export function RouteScramble({ navigationKey, children }: { navigationKey: numb
       clone.classList.add('route-scramble-snapshot');
       clone.removeAttribute('id');
       clone.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
+      clone.querySelectorAll('input[type="file"]').forEach((element) => element.remove());
+      clone.inert = true;
       clone.querySelectorAll('input,textarea,select,[contenteditable="true"],canvas').forEach((element) => {
         (element as HTMLElement).style.visibility = 'hidden';
       });
