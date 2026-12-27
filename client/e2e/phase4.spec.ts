@@ -157,7 +157,7 @@ test('keeps the branded session loader visible until authentication resolves', a
   });
 
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-  const loader = page.getByRole('status', { name: 'Loading EndorFin' });
+  const loader = page.getByRole('status', { name: 'Checking your session…' });
   await expect(loader).toBeVisible();
   await expect(page.locator('.balance-scale')).toBeVisible();
 
@@ -177,7 +177,7 @@ test('passes serious/critical axe checks for the balance loader in both themes',
   });
 
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('status', { name: 'Loading EndorFin' })).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Checking your session…' })).toBeVisible();
   await page.waitForTimeout(200);
 
   for (const theme of ['dark', 'light']) {

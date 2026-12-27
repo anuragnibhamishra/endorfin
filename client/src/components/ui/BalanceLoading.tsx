@@ -43,12 +43,12 @@ export function BalanceLoading({
   return (
     <main
       role="status"
-      aria-label="Loading EndorFin"
+      aria-label={error ? 'Could not load EndorFin' : label}
       aria-live="polite"
       aria-busy={!ready && !error}
       className={`balance-loading${ready ? ' balance-loading-ready' : ''}`}
     >
-      <span className="sr-only">{error ? 'Could not load EndorFin' : 'Loading EndorFin'}</span>
+      <span className="sr-only">{error ? 'Could not load EndorFin' : label}</span>
       {elapsedCold && !error && (
         <span className="sr-only">
           Waking the server. Free hosting naps when idle, so the first visit can take up to a minute.
