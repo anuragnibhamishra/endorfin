@@ -16,6 +16,9 @@ export function NotFoundPage({ homePath }: { homePath: '/dashboard' | '/login' }
       document.head.appendChild(meta);
     }
     meta.content = 'noindex';
+    return () => {
+      meta?.remove();
+    };
   }, []);
 
   function handleNavigate() {

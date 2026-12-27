@@ -188,6 +188,11 @@ input[type='number']::-webkit-outer-spin-button {
     opacity 200ms ease-out;
 }
 
+.route-transition-root {
+  position: relative;
+  min-width: 0;
+}
+
 .ledger-rule-holding {
   transform: scaleX(0.8);
   opacity: 1;
@@ -214,6 +219,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .route-post-wrapper.route-root > [data-route-block],
+.route-post-wrapper.route-root > main,
 .route-post-wrapper.route-root > article,
 .route-post-wrapper.route-root > section,
 .route-post-wrapper.route-root > header,
@@ -224,6 +230,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 @media (prefers-reduced-motion: reduce) {
   .ledger-rule,
+  .route-post-wrapper.route-root > main,
   .route-post-wrapper.route-root > [data-route-block],
   .route-post-wrapper.route-root > article,
   .route-post-wrapper.route-root > section,

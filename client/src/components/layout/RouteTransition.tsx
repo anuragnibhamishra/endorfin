@@ -73,7 +73,7 @@ export function RouteTransition({ navigationKey, isPending, children }: RouteTra
   }, [navigationKey, children]);
 
   return (
-    <>
+    <div className="route-transition-root">
       <div
         className={`ledger-rule ledger-rule-${rulePhase}`}
         aria-hidden="true"
@@ -83,6 +83,6 @@ export function RouteTransition({ navigationKey, isPending, children }: RouteTra
         {children}
       </div>
       <div id="route-announcement" className="sr-only" aria-live="polite" aria-atomic="true" />
-    </>
+    </div>
   );
 }

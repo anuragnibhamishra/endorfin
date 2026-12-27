@@ -83,6 +83,7 @@ export const privacyPolicy: LegalDocument = {
       title: 'Where information is processed',
       paragraphs: [
         'Provider data centres may be outside India. Your account and financial records may be processed in systems operated by our hosting and database providers.',
+        'The Supabase database is configured in Singapore. Other providers may process information in the regions configured for their services.',
       ],
     },
     {

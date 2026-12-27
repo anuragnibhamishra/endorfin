@@ -43,7 +43,7 @@ export function BalanceLoading({
   return (
     <main
       role="status"
-      aria-label={label}
+      aria-label={error ? 'Could not load EndorFin' : label}
       aria-live="polite"
       aria-busy={!ready && !error}
       className={`balance-loading${ready ? ' balance-loading-ready' : ''}`}
@@ -110,7 +110,7 @@ export function BalanceLoading({
           </>
         )}
         <p className="mt-5 text-base font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
-          Endor<span className="text-pink-600 dark:text-pink-400">Fin</span>
+          Endor<span className="text-pink-700 dark:text-pink-400">Fin</span>
         </p>
       </div>
     </main>
