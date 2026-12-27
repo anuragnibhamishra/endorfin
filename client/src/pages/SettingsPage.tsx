@@ -398,6 +398,17 @@ export function SettingsPage() {
             </div>
           </div>
         </Card>
+        <Card>
+          <CardHeader title="Legal" />
+          <div className="flex flex-wrap gap-x-6 gap-y-2 p-4 sm:p-5">
+            <a href="/privacy-policy" className="min-h-10 py-2 text-sm font-medium text-pink-700 hover:underline dark:text-pink-400">
+              Privacy Policy
+            </a>
+            <a href="/terms-of-service" className="min-h-10 py-2 text-sm font-medium text-pink-700 hover:underline dark:text-pink-400">
+              Terms of Service
+            </a>
+          </div>
+        </Card>
       </div>
     </div>
   );

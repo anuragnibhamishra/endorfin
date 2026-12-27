@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useState } from 'react';
+import { startTransition, useEffect, useState, useTransition } from 'react';
 import { NAV } from '../components/layout/nav';
 import type { Route } from '../components/layout/nav';
 
@@ -9,6 +9,7 @@ export interface BrowserLocation {
   route: AppRoute;
   pathname: string;
   navigationKey: number;
+  isPending: boolean;
 }
 
 export function routeFromPath(pathname: string): AppRoute {
@@ -38,9 +39,10 @@ export function navigateTo(route: AppPath, replace = false): void {
 }
 
 export function useBrowserLocation(): BrowserLocation {
+  const [isPending, startLocationTransition] = useTransition();
   const [location, setLocation] = useState<BrowserLocation>(() => {
     const pathname = window.location.pathname === '/' ? '/dashboard' : window.location.pathname;
-    return { route: routeFromPath(pathname), pathname, navigationKey: 0 };
+    return { route: routeFromPath(pathname), pathname, navigationKey: 0, isPending: false };
   });
 
   useEffect(() => {
@@ -50,11 +52,12 @@ export function useBrowserLocation(): BrowserLocation {
 
     const onChange = () => {
       const pathname = window.location.pathname;
-      startTransition(() =>
+      startLocationTransition(() =>
         setLocation((current) => ({
           route: routeFromPath(pathname),
           pathname,
           navigationKey: current.navigationKey + Number(current.pathname !== pathname),
+          isPending: false,
         })),
       );
       window.scrollTo(0, 0);
@@ -103,7 +106,7 @@ export function useBrowserLocation(): BrowserLocation {
     };
   }, []);
 
-  return location;
+  return { ...location, isPending };
 }
 
 export function useBrowserRoute(): AppRoute {

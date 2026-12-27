@@ -1,13 +1,16 @@
+import { BalanceLoading } from './BalanceLoading';
+
 export function EndorfinLoading({ label, compact = false }: { label: string; compact?: boolean }) {
+  if (!compact) {
+    return <BalanceLoading label={label} />;
+  }
   return (
     <div
       role="status"
       aria-label={label}
       aria-live="polite"
       aria-busy="true"
-      className={`flex items-center justify-center px-4 text-center ${
-        compact ? 'min-h-[18rem]' : 'min-h-[100dvh] bg-neutral-50 dark:bg-neutral-950'
-      }`}
+      className="flex min-h-[18rem] items-center justify-center px-4 text-center"
     >
       <div className="flex flex-col items-center">
         <div className="relative mb-5 flex h-16 w-16 items-center justify-center" aria-hidden="true">

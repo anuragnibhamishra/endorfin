@@ -41,10 +41,28 @@ export function ShareStatementPage({ token }: { token: string }) {
     return () => meta.remove();
   }, []);
 
+  useEffect(() => {
+    document.title = error ? "This link isn't available · EndorFin" : 'Loan statement · EndorFin';
+  }, [error]);
+
   if (error) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold">Loan statement not found</h1>
+      <main className="flex min-h-[100dvh] items-center justify-center bg-neutral-50 px-4 py-12 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+        <section className="w-full max-w-md text-center">
+          <div className="mx-auto h-px w-20 bg-pink-600" aria-hidden="true" />
+          <h1 tabIndex={-1} className="mt-6 text-2xl font-semibold tracking-tight sm:text-3xl">
+            This link isn&apos;t available
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-300">
+            This statement may no longer be available. Ask the person who shared it for a new link.
+          </p>
+          <a
+            href="/login"
+            className="mt-7 inline-flex min-h-11 items-center justify-center rounded-md border border-pink-600 px-5 text-sm font-semibold text-pink-700 hover:bg-pink-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:text-pink-300 dark:hover:bg-pink-500/10"
+          >
+            Back to sign in
+          </a>
+        </section>
       </main>
     );
   }

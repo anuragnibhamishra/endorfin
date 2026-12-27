@@ -18,6 +18,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [ageAndTermsAccepted, setAgeAndTermsAccepted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
   const authError = new URLSearchParams(window.location.search).get('authError');
@@ -44,6 +45,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         setErrors({});
         await auth.login(result.data);
       } else {
+        if (!ageAndTermsAccepted) {
+          setSubmitError('Accept the age and Terms requirements before creating an account.');
+          return;
+        }
         const result = registerFormSchema.safeParse({ email, password, displayName });
         if (!result.success) {
           setErrors(zodFieldErrors(result.error));
@@ -207,7 +212,32 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 )}
               </p>
             )}
-            <Button type="submit" variant="primary" className="w-full" disabled={auth.isSubmitting}>
+            {mode === 'register' && (
+              <label className="flex items-start gap-3 text-sm leading-5 text-neutral-700 dark:text-neutral-300">
+                <input
+                  type="checkbox"
+                  checked={ageAndTermsAccepted}
+                  onChange={(event) => setAgeAndTermsAccepted(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-pink-600"
+                />
+                <span>
+                  I am 18 or older and agree to the{' '}
+                  <a href="/terms-of-service" className="font-medium text-pink-700 hover:underline dark:text-pink-400">
+                    Terms of Service
+                  </a>{' '}
+                  and have read the{' '}
+                  <a href="/privacy-policy" className="font-medium text-pink-700 hover:underline dark:text-pink-400">
+                    Privacy Policy
+                  </a>
+                </span>
+              </label>
+            )}
+            <Button
+              type="submit"
+              variant="primary"
+              className="w-full"
+              disabled={auth.isSubmitting || (mode === 'register' && !ageAndTermsAccepted)}
+            >
               {auth.isSubmitting ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
             </Button>
             <Button
@@ -228,10 +258,27 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </div>
           <a
             href="/api/v1/auth/google"
-            className="flex min-h-10 w-full items-center justify-center rounded-md border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800"
+            aria-disabled={mode === 'register' && !ageAndTermsAccepted}
+            onClick={(event) => {
+              if (mode === 'register' && !ageAndTermsAccepted) event.preventDefault();
+            }}
+            className={`flex min-h-10 w-full items-center justify-center rounded-md border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 ${mode === 'register' && !ageAndTermsAccepted ? 'pointer-events-none opacity-50' : ''}`}
           >
             {t('Continue with Google')}
           </a>
+          {mode === 'register' && (
+            <p className="mt-3 text-xs leading-5 text-neutral-600 dark:text-neutral-400">
+              By continuing with Google, you confirm that you are 18 or older and agree to the{' '}
+              <a href="/terms-of-service" className="font-medium text-pink-700 hover:underline dark:text-pink-400">
+                Terms of Service
+              </a>{' '}
+              and have read the{' '}
+              <a href="/privacy-policy" className="font-medium text-pink-700 hover:underline dark:text-pink-400">
+                Privacy Policy
+              </a>
+              .
+            </p>
+          )}
 
           <p className="mt-5 text-center text-sm text-neutral-600 dark:text-neutral-400">
             {t(mode === 'login' ? 'New to EndorFin?' : 'Already have an account?')}{' '}

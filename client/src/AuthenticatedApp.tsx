@@ -5,7 +5,7 @@ import { Card } from './components/ui/Card';
 import { EndorfinLoading } from './components/ui/EndorfinLoading';
 import { RouteChunkErrorBoundary } from './components/ui/RouteChunkErrorBoundary';
 import { Sidebar } from './components/layout/Sidebar';
-import { RouteScramble } from './components/layout/RouteScramble';
+import { RouteTransition } from './components/layout/RouteTransition';
 import { StoreProvider, useStore } from './context/StoreContext';
 import type { AppRoute } from './hooks/useBrowserRoute';
 import { uiPreferencesRepository } from './repositories';
@@ -28,7 +28,7 @@ const SavingsPage = lazy(() => loadSavingsPage().then((module) => ({ default: mo
 const TransactionsPage = lazy(() => loadTransactionsPage().then((module) => ({ default: module.TransactionsPage })));
 const SettingsPage = lazy(() => loadSettingsPage().then((module) => ({ default: module.SettingsPage })));
 
-function AuthenticatedShell({ route, navigationKey }: { route: AppRoute; navigationKey: number }) {
+function AuthenticatedShell({ route, navigationKey, isPending }: { route: AppRoute; navigationKey: number; isPending: boolean }) {
   const { data, isLoading, error, retry } = useStore();
   const { t } = useLanguage();
   const [navOpen, setNavOpen] = useState(false);
@@ -103,7 +103,7 @@ function AuthenticatedShell({ route, navigationKey }: { route: AppRoute; navigat
         </header>
 
         <main className="mx-auto min-w-0 w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
-          <RouteScramble navigationKey={navigationKey}>
+          <RouteTransition navigationKey={navigationKey} isPending={isPending}>
             {isLoading ? (
               <EndorfinLoading label={t('Loading your finance data…')} compact />
             ) : error ? (
@@ -132,17 +132,25 @@ function AuthenticatedShell({ route, navigationKey }: { route: AppRoute; navigat
                 </Suspense>
               </RouteChunkErrorBoundary>
             )}
-          </RouteScramble>
+          </RouteTransition>
         </main>
       </div>
     </div>
   );
 }
 
-export function AuthenticatedApp({ route, navigationKey }: { route: AppRoute; navigationKey: number }) {
+export function AuthenticatedApp({
+  route,
+  navigationKey,
+  isPending,
+}: {
+  route: AppRoute;
+  navigationKey: number;
+  isPending: boolean;
+}) {
   return (
     <StoreProvider>
-      <AuthenticatedShell route={route} navigationKey={navigationKey} />
+      <AuthenticatedShell route={route} navigationKey={navigationKey} isPending={isPending} />
     </StoreProvider>
   );
 }
