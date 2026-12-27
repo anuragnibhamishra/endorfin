@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactElement } from 'react';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
-import { EndorfinLoading } from './components/ui/EndorfinLoading';
+import { FinanceLoadingSkeleton } from './components/ui/FinanceLoadingSkeleton';
 import { BalanceLoading } from './components/ui/BalanceLoading';
 import { RouteChunkErrorBoundary } from './components/ui/RouteChunkErrorBoundary';
 import { RouteTransition } from './components/layout/RouteTransition';
@@ -88,7 +88,7 @@ export default function App() {
     return (
       <RouteChunkErrorBoundary resetKey={`statement:${token}`}>
         <RouteTransition navigationKey={navigationKey} isPending={isPending}>
-          <Suspense fallback={<EndorfinLoading label={t('Loading your shared statement…')} compact />}>
+          <Suspense fallback={<FinanceLoadingSkeleton />}>
             <ShareStatementPage token={token} />
           </Suspense>
         </RouteTransition>
@@ -157,7 +157,7 @@ export default function App() {
 
   return (
     <RouteChunkErrorBoundary resetKey={route}>
-      <Suspense fallback={<EndorfinLoading label={t('Loading your page…')} compact />}>
+      <Suspense fallback={<FinanceLoadingSkeleton shell />}>
         <AuthenticatedApp route={route} navigationKey={navigationKey} isPending={isPending} />
       </Suspense>
     </RouteChunkErrorBoundary>

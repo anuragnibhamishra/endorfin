@@ -31,7 +31,6 @@ export function RouteTransition({ navigationKey, isPending, children }: RouteTra
 
   useEffect(() => {
     if (navigationKey === 0) return;
-    setRulePhase('hidden');
     window.scrollTo(0, 0);
 
     const frame = window.requestAnimationFrame(() => {
@@ -65,20 +64,16 @@ export function RouteTransition({ navigationKey, isPending, children }: RouteTra
   }, [navigationKey, children]);
 
   return (
-    <>
+    <div className="route-transition-root">
       <div
         className={`ledger-rule ledger-rule-${rulePhase}`}
         aria-hidden="true"
         data-navigation-pending={rulePhase === 'holding' ? 'true' : 'false'}
       />
-      <div
-        ref={wrapperRef}
-        key={navigationKey}
-        className="route-post-wrapper route-root"
-      >
+      <div ref={wrapperRef} key={navigationKey} className="route-post-wrapper route-root">
         {children}
       </div>
       <div id="route-announcement" className="sr-only" aria-live="polite" aria-atomic="true" />
-    </>
+    </div>
   );
 }

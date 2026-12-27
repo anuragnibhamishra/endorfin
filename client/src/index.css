@@ -61,7 +61,7 @@ html.dark {
   main {
     position: relative;
   }
-  h1[tabindex="-1"]:focus {
+  h1[tabindex='-1']:focus {
     outline: none;
   }
   ::selection {
@@ -188,6 +188,11 @@ input[type='number']::-webkit-outer-spin-button {
     opacity 200ms ease-out;
 }
 
+.route-transition-root {
+  position: relative;
+  min-width: 0;
+}
+
 .ledger-rule-holding {
   transform: scaleX(0.8);
   opacity: 1;
@@ -214,6 +219,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .route-post-wrapper.route-root > [data-route-block],
+.route-post-wrapper.route-root > main,
 .route-post-wrapper.route-root > article,
 .route-post-wrapper.route-root > section,
 .route-post-wrapper.route-root > header,
@@ -224,6 +230,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 @media (prefers-reduced-motion: reduce) {
   .ledger-rule,
+  .route-post-wrapper.route-root > main,
   .route-post-wrapper.route-root > [data-route-block],
   .route-post-wrapper.route-root > article,
   .route-post-wrapper.route-root > section,
@@ -334,33 +341,63 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 @keyframes balance-sway {
-  0%, 100% { transform: rotate(-2deg); }
-  50% { transform: rotate(2deg); }
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
 }
 
 @keyframes coin-drop {
-  0% { opacity: 0; transform: translateY(-18px); }
-  35% { opacity: 1; }
-  55%, 100% { opacity: 1; transform: translateY(0); }
+  0% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  35% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes balance-level {
-  to { transform: rotate(0deg); }
+  to {
+    transform: rotate(0deg);
+  }
 }
 
 @keyframes balance-tick-in {
-  from { opacity: 0; transform: scale(0.8); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes status-crossfade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes balance-screen-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

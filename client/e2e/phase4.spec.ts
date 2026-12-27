@@ -22,9 +22,7 @@ async function register(page: Page) {
   await page.getByLabel('Display name').fill('Playwright User');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('Playwright-Password-2026');
-  await page
-    .getByRole('checkbox')
-    .check();
+  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   return email;
@@ -54,8 +52,8 @@ test('serves legal pages and a ledger 404 without authentication', async ({ page
   await expect(page.getByRole('heading', { name: 'Privacy Policy', exact: true })).toBeVisible();
   await expect(page.getByText(/Last updated:/)).toBeVisible();
   await expect(page.getByText(/Effective date:/)).toBeVisible();
-  await expect(page.getByText(/Contact: \[YOUR EMAIL\]/)).toBeVisible();
-  await expect(page.getByText('Draft', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('[YOUR EMAIL]', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('requires legal review', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Terms of Service', exact: true })).toHaveAttribute(
     'href',
     '/terms-of-service',
@@ -65,7 +63,7 @@ test('serves legal pages and a ledger 404 without authentication', async ({ page
   await expect(page.getByRole('heading', { name: 'Terms of Service', exact: true })).toBeVisible();
   await expect(page.getByText(/Last updated:/)).toBeVisible();
   await expect(page.getByText(/Effective date:/)).toBeVisible();
-  await expect(page.getByText('Draft', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('requires legal review', { exact: false })).toHaveCount(0);
   await expect(page.getByText(/Effective date:/)).toBeVisible();
   await page.goto('/a-page-that-does-not-exist');
 
@@ -96,9 +94,7 @@ test('blocks registration until the age and terms checkbox is checked', async ({
 
   const createButton = page.getByRole('button', { name: 'Create account', exact: true });
   await expect(createButton).toBeDisabled();
-  await page
-    .getByRole('checkbox')
-    .check();
+  await page.getByRole('checkbox').check();
   await expect(createButton).toBeEnabled();
 });
 
@@ -106,6 +102,25 @@ test('shows a neutral unavailable variant for invalid statement links', async ({
   await page.goto('/statement/invalid-token');
   await expect(page.getByRole('heading', { name: "This link isn't available", exact: true })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+});
+
+test('passes serious/critical axe checks for 404 and legal pages in both themes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate((nextTheme) => {
+      document.documentElement.classList.toggle('dark', nextTheme === 'dark');
+    }, theme);
+
+    for (const path of ['/a-page-that-does-not-exist', '/privacy-policy', '/terms-of-service']) {
+      await page.goto(path);
+      const accessibility = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(
+        accessibility.violations.filter((violation) => ['critical', 'serious'].includes(violation.impact ?? '')),
+      ).toEqual([]);
+    }
+  }
 });
 
 test('uses ledger navigation without text scrambling and supports browser history', async ({ page }) => {
@@ -142,13 +157,42 @@ test('keeps the branded session loader visible until authentication resolves', a
   });
 
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-  const loader = page.getByRole('status', { name: 'Checking your session…' });
+  const loader = page.getByRole('status', { name: 'Loading EndorFin' });
   await expect(loader).toBeVisible();
   await expect(page.locator('.balance-scale')).toBeVisible();
 
   releaseAuthRequest();
   await expect(loader).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: 'Choose your language' })).toBeVisible();
+});
+
+test('passes serious/critical axe checks for the balance loader in both themes', async ({ page }) => {
+  let releaseAuthRequest!: () => void;
+  const authRequestHold = new Promise<void>((resolve) => {
+    releaseAuthRequest = resolve;
+  });
+  await page.route('**/api/v1/auth/me', async (route) => {
+    await authRequestHold;
+    await route.fulfill({ status: 401, body: '' });
+  });
+
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('status', { name: 'Loading EndorFin' })).toBeVisible();
+  await page.waitForTimeout(200);
+
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate((nextTheme) => {
+      document.documentElement.classList.toggle('dark', nextTheme === 'dark');
+    }, theme);
+    const accessibility = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(
+      accessibility.violations.filter((violation) => ['critical', 'serious'].includes(violation.impact ?? '')),
+    ).toEqual([]);
+  }
+
+  releaseAuthRequest();
 });
 
 test('reveals both themes from the actual toggle click point', async ({ page }) => {
