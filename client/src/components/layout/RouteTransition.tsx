@@ -8,12 +8,21 @@ type RouteTransitionProps = {
 
 export function RouteTransition({ navigationKey, isPending, children }: RouteTransitionProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const previousNavigationKey = useRef(navigationKey);
   const [rulePhase, setRulePhase] = useState<'hidden' | 'holding' | 'complete'>('hidden');
 
   useEffect(() => {
+    if (previousNavigationKey.current !== navigationKey) {
+      previousNavigationKey.current = navigationKey;
+      const timer = window.setTimeout(() => setRulePhase('hidden'), 0);
+      return () => window.clearTimeout(timer);
+    }
+
     if (!isPending || navigationKey === 0) {
-      if (rulePhase === 'holding') setRulePhase('complete');
-      else if (rulePhase === 'complete') {
+      if (rulePhase === 'holding') {
+        const timer = window.setTimeout(() => setRulePhase('complete'), 0);
+        return () => window.clearTimeout(timer);
+      } else if (rulePhase === 'complete') {
         const timer = window.setTimeout(() => setRulePhase('hidden'), 200);
         return () => window.clearTimeout(timer);
       }
@@ -21,8 +30,8 @@ export function RouteTransition({ navigationKey, isPending, children }: RouteTra
     }
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setRulePhase('hidden');
-      return;
+      const timer = window.setTimeout(() => setRulePhase('hidden'), 0);
+      return () => window.clearTimeout(timer);
     }
 
     const timer = window.setTimeout(() => setRulePhase('holding'), 120);
