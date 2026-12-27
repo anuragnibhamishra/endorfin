@@ -90,7 +90,9 @@ export const privacyPolicy: LegalDocument = {
       title: 'How long we keep it and how to delete it',
       paragraphs: [
         'We keep account records while your account is active. Demo accounts are temporary sample accounts; they expire after about 24 hours and an hourly cleanup job deletes them.',
-        'You can edit or delete records in the app and download a JSON copy in Settings. Email [YOUR EMAIL] to request account deletion. We aim to handle verified requests within about 30 days.',
+        'You can edit or delete records in the app and download a JSON copy in Settings. Email ' +
+          operator.contactEmail +
+          ' to request account deletion. We aim to handle verified requests within about 30 days.',
         'Some deleted information may remain briefly in provider backups according to their backup schedules. Refresh-session records are removed or revoked according to session expiry and logout operations.',
       ],
     },

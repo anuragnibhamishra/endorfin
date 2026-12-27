@@ -52,7 +52,8 @@ test('serves legal pages and a ledger 404 without authentication', async ({ page
   await expect(page.getByRole('heading', { name: 'Privacy Policy', exact: true })).toBeVisible();
   await expect(page.getByText(/Last updated:/)).toBeVisible();
   await expect(page.getByText(/Effective date:/)).toBeVisible();
-  await expect(page.getByText(/Contact: \[YOUR EMAIL\]/)).toBeVisible();
+  await expect(page.getByText(/Contact: \S+@\S+/)).toBeVisible();
+  await expect(page.getByText(/\[YOUR EMAIL\]/)).toHaveCount(0);
   await expect(page.getByText('Draft', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Terms of Service', exact: true })).toHaveAttribute(
     'href',
