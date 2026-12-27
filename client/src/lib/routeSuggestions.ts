@@ -31,7 +31,10 @@ export function editDistance(left: string, right: string): number {
 }
 
 export function closestKnownRoutes(attemptedPath: string, limit = 3): KnownRoute[] {
-  const attempted = attemptedPath.trim().replace(/^\/+|\/+$/g, '').toLowerCase();
+  const attempted = attemptedPath
+    .trim()
+    .replace(/^\/+|\/+$/g, '')
+    .toLowerCase();
   if (!attempted) return [];
   return KNOWN_ROUTES.map((route) => {
     const candidate = route.path.slice(1).toLowerCase();

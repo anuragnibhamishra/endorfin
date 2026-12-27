@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  LOADER_COLD_START_MS,
-  LOADER_RETRY_MS,
-  canHideLoader,
-  shouldShowLoader,
-} from './loadingTimings';
+import { LOADER_COLD_START_MS, LOADER_RETRY_MS, canHideLoader, shouldShowLoader } from './loadingTimings';
 
 describe('loading timings', () => {
   it('shows after the delay', () => {

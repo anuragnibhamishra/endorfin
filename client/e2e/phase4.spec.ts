@@ -22,9 +22,7 @@ async function register(page: Page) {
   await page.getByLabel('Display name').fill('Playwright User');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('Playwright-Password-2026');
-  await page
-    .getByRole('checkbox')
-    .check();
+  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   return email;
@@ -96,9 +94,7 @@ test('blocks registration until the age and terms checkbox is checked', async ({
 
   const createButton = page.getByRole('button', { name: 'Create account', exact: true });
   await expect(createButton).toBeDisabled();
-  await page
-    .getByRole('checkbox')
-    .check();
+  await page.getByRole('checkbox').check();
   await expect(createButton).toBeEnabled();
 });
 

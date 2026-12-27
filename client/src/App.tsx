@@ -63,11 +63,14 @@ export default function App() {
 
   useEffect(() => {
     if (auth.isLoading || auth.error) return;
-    setSessionLoaderSettled(false);
-    setSessionLoaderVisible(true);
+    const startTimer = window.setTimeout(() => {
+      setSessionLoaderSettled(false);
+      setSessionLoaderVisible(true);
+    }, 0);
     const settleTimer = window.setTimeout(() => setSessionLoaderSettled(true), 500);
     const hideTimer = window.setTimeout(() => setSessionLoaderVisible(false), 880);
     return () => {
+      window.clearTimeout(startTimer);
       window.clearTimeout(settleTimer);
       window.clearTimeout(hideTimer);
     };

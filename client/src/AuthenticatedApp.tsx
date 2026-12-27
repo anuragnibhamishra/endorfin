@@ -28,7 +28,15 @@ const SavingsPage = lazy(() => loadSavingsPage().then((module) => ({ default: mo
 const TransactionsPage = lazy(() => loadTransactionsPage().then((module) => ({ default: module.TransactionsPage })));
 const SettingsPage = lazy(() => loadSettingsPage().then((module) => ({ default: module.SettingsPage })));
 
-function AuthenticatedShell({ route, navigationKey, isPending }: { route: AppRoute; navigationKey: number; isPending: boolean }) {
+function AuthenticatedShell({
+  route,
+  navigationKey,
+  isPending,
+}: {
+  route: AppRoute;
+  navigationKey: number;
+  isPending: boolean;
+}) {
   const { data, isLoading, error, retry } = useStore();
   const { t } = useLanguage();
   const [navOpen, setNavOpen] = useState(false);

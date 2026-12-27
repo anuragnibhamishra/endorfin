@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  LOADER_COLD_START_MS,
-  LOADER_DELAY_MS,
-  LOADER_RETRY_MS,
-} from '../../lib/loadingTimings';
+import { LOADER_COLD_START_MS, LOADER_DELAY_MS, LOADER_RETRY_MS } from '../../lib/loadingTimings';
 
 const STATUS_LINES = ['Opening your books', 'Counting every paise', 'Balancing receivables and payables'];
 
@@ -72,7 +68,15 @@ export function BalanceLoading({
             <circle cx="141" cy="64" r="4" />
             <circle cx="150" cy="64" r="4" />
           </g>
-          <path className="balance-tick" d="M76 62l9 9 20-22" fill="none" stroke="#db2777" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            className="balance-tick"
+            d="M76 62l9 9 20-22"
+            fill="none"
+            stroke="#db2777"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
 
         {error ? (
@@ -91,7 +95,10 @@ export function BalanceLoading({
               {STATUS_LINES[statusIndex]}
             </p>
             {elapsedCold && (
-              <p aria-hidden="true" className="mt-3 max-w-md text-center text-sm leading-6 text-neutral-600 dark:text-neutral-300">
+              <p
+                aria-hidden="true"
+                className="mt-3 max-w-md text-center text-sm leading-6 text-neutral-600 dark:text-neutral-300"
+              >
                 Waking the server. Free hosting naps when idle, so the first visit can take up to a minute.
               </p>
             )}

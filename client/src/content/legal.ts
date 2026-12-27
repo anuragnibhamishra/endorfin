@@ -97,8 +97,10 @@ export const privacyPolicy: LegalDocument = {
     {
       id: 'choices-rights',
       title: 'Your choices and rights',
-      paragraphs:
-        ['You may access, correct or export your records and erase supported in-app data. You may withdraw optional consent, such as email reminders, through Settings.', 'Where applicable Indian data protection law applies, including the Digital Personal Data Protection Act, 2023, you may request access, correction or erasure and withdraw consent. You may complain to the relevant authority where applicable law provides that right.'],
+      paragraphs: [
+        'You may access, correct or export your records and erase supported in-app data. You may withdraw optional consent, such as email reminders, through Settings.',
+        'Where applicable Indian data protection law applies, including the Digital Personal Data Protection Act, 2023, you may request access, correction or erasure and withdraw consent. You may complain to the relevant authority where applicable law provides that right.',
+      ],
     },
     {
       id: 'security',
@@ -111,20 +113,21 @@ export const privacyPolicy: LegalDocument = {
     {
       id: 'children',
       title: 'Children',
-      paragraphs: ['EndorFin is for people aged 18 or older. We do not intend to collect information from children under 18.'],
+      paragraphs: [
+        'EndorFin is for people aged 18 or older. We do not intend to collect information from children under 18.',
+      ],
     },
     {
       id: 'changes',
       title: 'Changes',
-      paragraphs: ['We may update this policy when our features or practices change. We will update the version and date at the top and, where appropriate, provide notice in the app.'],
+      paragraphs: [
+        'We may update this policy when our features or practices change. We will update the version and date at the top and, where appropriate, provide notice in the app.',
+      ],
     },
     {
       id: 'contact',
       title: 'Contact and grievance',
-      paragraphs: [
-        'Contact: ' + operator.contactEmail,
-        'Grievance & governing authority: ' + operator.governingPlace,
-      ],
+      paragraphs: ['Contact: ' + operator.contactEmail, 'Grievance & governing authority: ' + operator.governingPlace],
     },
   ],
 };
@@ -140,16 +143,80 @@ export const termsOfService: LegalDocument = {
     'Export important data regularly and use the app only for lawful, appropriate purposes.',
   ],
   sections: [
-    { id: 'who-may-use', title: 'Who can use EndorFin and account rules', paragraphs: ['You must be at least 18 years old to use EndorFin. You are responsible for keeping your password and device access safe.'] },
-    { id: 'your-information', title: 'Your information', paragraphs: ['You own the data you enter. You are responsible for it, including names and financial information about people you lend to or borrow from. Export important data regularly from Settings.'] },
-    { id: 'not-advice', title: 'What EndorFin is not', paragraphs: ['EndorFin is not a bank, lender, financial adviser, legal adviser or tax adviser. It does not provide financial, legal or tax advice and does not process payments or connect to bank accounts.', 'Interest figures are calculations for your own tracking and may be wrong. Loan statements are created by users. EndorFin does not verify them and is not a party to any loan.'] },
-    { id: 'acceptable-use', title: 'Acceptable use', paragraphs: ['Use EndorFin lawfully and only for appropriate personal tracking. Do not misuse accounts, access another person’s data, interfere with the service or upload harmful content.'] },
-    { id: 'demo-accounts', title: 'Demo accounts', paragraphs: ['Demo accounts contain temporary sample data. They expire after about 24 hours. Do not enter real personal or financial information into a demo account.'] },
-    { id: 'availability', title: 'Availability', paragraphs: ['EndorFin is free and runs on hosting that may be slow, paused or changed. The service may be unavailable because of maintenance, hosting limits or outages.', 'The service is provided “as is.” Export your data and keep independent records; we do not promise uninterrupted availability or that every calculation or statement will be complete or accurate.'] },
-    { id: 'ending-use', title: 'Suspension and ending use', paragraphs: ['We may restrict or end access if use materially threatens the service, another person or applicable law. You may stop using EndorFin at any time and may ask for account deletion by email.'] },
-    { id: 'liability', title: 'Liability', paragraphs: ['To the extent permitted by law, our liability arising from use of EndorFin is limited. This does not remove rights or protections that cannot be waived under applicable law.'] },
-    { id: 'governing-law', title: 'Governing law', paragraphs: ['Indian law governs these terms. Subject to applicable law, disputes are subject to the courts in ' + operator.governingPlace + '.'] },
-    { id: 'changes-notice', title: 'Changes and notice', paragraphs: ['We may update these terms when the service or rules change. We will update the version and date and may provide notice in the app where appropriate.'] },
+    {
+      id: 'who-may-use',
+      title: 'Who can use EndorFin and account rules',
+      paragraphs: [
+        'You must be at least 18 years old to use EndorFin. You are responsible for keeping your password and device access safe.',
+      ],
+    },
+    {
+      id: 'your-information',
+      title: 'Your information',
+      paragraphs: [
+        'You own the data you enter. You are responsible for it, including names and financial information about people you lend to or borrow from. Export important data regularly from Settings.',
+      ],
+    },
+    {
+      id: 'not-advice',
+      title: 'What EndorFin is not',
+      paragraphs: [
+        'EndorFin is not a bank, lender, financial adviser, legal adviser or tax adviser. It does not provide financial, legal or tax advice and does not process payments or connect to bank accounts.',
+        'Interest figures are calculations for your own tracking and may be wrong. Loan statements are created by users. EndorFin does not verify them and is not a party to any loan.',
+      ],
+    },
+    {
+      id: 'acceptable-use',
+      title: 'Acceptable use',
+      paragraphs: [
+        'Use EndorFin lawfully and only for appropriate personal tracking. Do not misuse accounts, access another person’s data, interfere with the service or upload harmful content.',
+      ],
+    },
+    {
+      id: 'demo-accounts',
+      title: 'Demo accounts',
+      paragraphs: [
+        'Demo accounts contain temporary sample data. They expire after about 24 hours. Do not enter real personal or financial information into a demo account.',
+      ],
+    },
+    {
+      id: 'availability',
+      title: 'Availability',
+      paragraphs: [
+        'EndorFin is free and runs on hosting that may be slow, paused or changed. The service may be unavailable because of maintenance, hosting limits or outages.',
+        'The service is provided “as is.” Export your data and keep independent records; we do not promise uninterrupted availability or that every calculation or statement will be complete or accurate.',
+      ],
+    },
+    {
+      id: 'ending-use',
+      title: 'Suspension and ending use',
+      paragraphs: [
+        'We may restrict or end access if use materially threatens the service, another person or applicable law. You may stop using EndorFin at any time and may ask for account deletion by email.',
+      ],
+    },
+    {
+      id: 'liability',
+      title: 'Liability',
+      paragraphs: [
+        'To the extent permitted by law, our liability arising from use of EndorFin is limited. This does not remove rights or protections that cannot be waived under applicable law.',
+      ],
+    },
+    {
+      id: 'governing-law',
+      title: 'Governing law',
+      paragraphs: [
+        'Indian law governs these terms. Subject to applicable law, disputes are subject to the courts in ' +
+          operator.governingPlace +
+          '.',
+      ],
+    },
+    {
+      id: 'changes-notice',
+      title: 'Changes and notice',
+      paragraphs: [
+        'We may update these terms when the service or rules change. We will update the version and date and may provide notice in the app where appropriate.',
+      ],
+    },
     { id: 'terms-contact', title: 'Contact', paragraphs: ['Contact: ' + operator.contactEmail] },
   ],
 };

@@ -26,18 +26,28 @@ export function NotFoundPage({ homePath }: { homePath: '/dashboard' | '/login' }
     <main className="flex min-h-[100dvh] items-center justify-center bg-neutral-50 px-4 py-10 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
       <section className="w-full max-w-2xl" aria-labelledby="not-found-title">
         <div className="ledger-card relative overflow-hidden rounded-lg border border-neutral-300 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-900 sm:p-8">
-          <span className="ledger-unreconciled" aria-hidden="true">UNRECONCILED</span>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-400">Entry 404</p>
+          <span className="ledger-unreconciled" aria-hidden="true">
+            UNRECONCILED
+          </span>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500 dark:text-neutral-400">
+            Entry 404
+          </p>
           <div className="mt-5 border-y border-neutral-200 text-sm dark:border-neutral-800">
             <div className="grid grid-cols-[1fr_auto] gap-4 border-b border-neutral-200 px-1 py-3 dark:border-neutral-800">
               <span className="min-w-0 truncate font-mono text-xs sm:text-sm" title={attemptedPath}>
                 Entry: {attemptedPath}
               </span>
-              <span aria-label="404 amount" className="font-mono font-semibold">₹404.00</span>
+              <span aria-label="404 amount" className="font-mono font-semibold">
+                ₹404.00
+              </span>
             </div>
             <div className="grid grid-cols-2 gap-4 px-1 py-3">
-              <span>Debit <strong>₹404.00</strong></span>
-              <span className="text-right">Credit <strong>₹0.00</strong></span>
+              <span>
+                Debit <strong>₹404.00</strong>
+              </span>
+              <span className="text-right">
+                Credit <strong>₹0.00</strong>
+              </span>
             </div>
             <div className="border-t border-neutral-200 px-1 py-3 text-right dark:border-neutral-800">
               Difference <strong className="text-pink-700 dark:text-pink-300">₹404.00</strong>
