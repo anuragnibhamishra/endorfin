@@ -1,5 +1,15 @@
 # Changelog
 
+## Public experience and legal pages
+
+- Removed the route-change scramble animation and added a reduced-motion-aware ledger-rule transition with staggered main-content posts.
+- Replaced the bootstrap and session loaders with a shared inline-SVG balance-scale screen, cold-start guidance and retry states.
+- Replaced the 404 page with a ledger-card design and pure edit-distance route suggestions.
+- Added a neutral unavailable state for expired, revoked or invalid public statement links.
+- Published typed Privacy Policy and Terms of Service content from a verified fact inventory and added public navigation links.
+- Added the required registration checkbox and matching Google sign-in agreement text.
+- Bumped the service worker cache to `endorfin-v2`.
+
 ## Phase 2 backend foundation
 
 - Split the project into `client/`, `server/`, and `shared/` workspaces and added a Fastify/Prisma/PostgreSQL API.

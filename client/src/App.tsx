@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, type ReactElement } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactElement } from 'react';
 import { Button } from './components/ui/Button';
 import { Card } from './components/ui/Card';
 import { EndorfinLoading } from './components/ui/EndorfinLoading';
+import { BalanceLoading } from './components/ui/BalanceLoading';
 import { RouteChunkErrorBoundary } from './components/ui/RouteChunkErrorBoundary';
-import { RouteScramble } from './components/layout/RouteScramble';
+import { RouteTransition } from './components/layout/RouteTransition';
 import { useAuth } from './context/AuthContext';
 import { navigateTo, useBrowserLocation } from './hooks/useBrowserRoute';
 import { AuthPage } from './pages/AuthPage';
@@ -22,9 +23,11 @@ function SentryTestError(): ReactElement {
 }
 
 export default function App() {
-  const { route, navigationKey } = useBrowserLocation();
+  const { route, navigationKey, isPending } = useBrowserLocation();
   const auth = useAuth();
   const { hasLanguagePreference, setLanguage, t } = useLanguage();
+  const [sessionLoaderVisible, setSessionLoaderVisible] = useState(true);
+  const [sessionLoaderSettled, setSessionLoaderSettled] = useState(false);
   const isAuthRoute = route === 'login' || route === 'register';
   const isPublicRoute =
     isAuthRoute ||
@@ -60,6 +63,21 @@ export default function App() {
 
   useEffect(() => {
     if (auth.isLoading || auth.error) return;
+    const startTimer = window.setTimeout(() => {
+      setSessionLoaderSettled(false);
+      setSessionLoaderVisible(true);
+    }, 0);
+    const settleTimer = window.setTimeout(() => setSessionLoaderSettled(true), 500);
+    const hideTimer = window.setTimeout(() => setSessionLoaderVisible(false), 880);
+    return () => {
+      window.clearTimeout(startTimer);
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [auth.isLoading, auth.error]);
+
+  useEffect(() => {
+    if (auth.isLoading || auth.error) return;
     if (!auth.user && !isPublicRoute) navigateTo('login', true);
     if (auth.user && (route === 'login' || route === 'register')) navigateTo('dashboard', true);
   }, [auth.isLoading, auth.error, auth.user, isPublicRoute, route]);
@@ -72,44 +90,51 @@ export default function App() {
     const token = window.location.pathname.split('/').filter(Boolean)[1] ?? '';
     return (
       <RouteChunkErrorBoundary resetKey={`statement:${token}`}>
-        <RouteScramble navigationKey={navigationKey}>
-          <Suspense fallback={<EndorfinLoading label={t('Loading your shared statement…')} />}>
+        <RouteTransition navigationKey={navigationKey} isPending={isPending}>
+          <Suspense fallback={<EndorfinLoading label={t('Loading your shared statement…')} compact />}>
             <ShareStatementPage token={token} />
           </Suspense>
-        </RouteScramble>
+        </RouteTransition>
       </RouteChunkErrorBoundary>
     );
   }
 
   if (route === 'privacy-policy') {
     return (
-      <RouteScramble navigationKey={navigationKey}>
+      <RouteTransition navigationKey={navigationKey} isPending={isPending}>
         <PrivacyPolicyPage />
-      </RouteScramble>
+      </RouteTransition>
     );
   }
   if (route === 'terms-of-service') {
     return (
-      <RouteScramble navigationKey={navigationKey}>
+      <RouteTransition navigationKey={navigationKey} isPending={isPending}>
         <TermsOfServicePage />
-      </RouteScramble>
+      </RouteTransition>
     );
   }
   if (route === 'not-found') {
     return (
-      <RouteScramble navigationKey={navigationKey}>
+      <RouteTransition navigationKey={navigationKey} isPending={isPending}>
         <NotFoundPage homePath={auth.user ? '/dashboard' : '/login'} />
-      </RouteScramble>
+      </RouteTransition>
     );
   }
 
-  if (!isAuthRoute && auth.isLoading) {
-    return <EndorfinLoading label={t('Checking your session…')} />;
+  if (!isPublicRoute && (auth.isLoading || sessionLoaderVisible)) {
+    return (
+      <BalanceLoading
+        ready={sessionLoaderSettled && !auth.isLoading}
+        error={auth.error}
+        onRetry={() => void auth.retry()}
+        label={t('Checking your session…')}
+      />
+    );
   }
 
   if (!isAuthRoute && auth.error) {
     return (
-      <RouteScramble navigationKey={navigationKey}>
+      <RouteTransition navigationKey={navigationKey} isPending={isPending}>
         <main className="flex min-h-[100dvh] items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
           <Card className="w-full max-w-md p-6">
             <h1 className="font-semibold">{t('Could not verify your session')}</h1>
@@ -119,7 +144,7 @@ export default function App() {
             </Button>
           </Card>
         </main>
-      </RouteScramble>
+      </RouteTransition>
     );
   }
 
@@ -127,16 +152,16 @@ export default function App() {
 
   if (!auth.user || (isAuthRoute && auth.error)) {
     return (
-      <RouteScramble navigationKey={navigationKey}>
+      <RouteTransition navigationKey={navigationKey} isPending={isPending}>
         <AuthPage mode={route === 'register' ? 'register' : 'login'} />
-      </RouteScramble>
+      </RouteTransition>
     );
   }
 
   return (
     <RouteChunkErrorBoundary resetKey={route}>
-      <Suspense fallback={<EndorfinLoading label={t('Loading your page…')} />}>
-        <AuthenticatedApp route={route} navigationKey={navigationKey} />
+      <Suspense fallback={<EndorfinLoading label={t('Loading your page…')} compact />}>
+        <AuthenticatedApp route={route} navigationKey={navigationKey} isPending={isPending} />
       </Suspense>
     </RouteChunkErrorBoundary>
   );

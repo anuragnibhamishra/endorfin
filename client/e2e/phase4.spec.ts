@@ -22,6 +22,7 @@ async function register(page: Page) {
   await page.getByLabel('Display name').fill('Playwright User');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('Playwright-Password-2026');
+  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   return email;
@@ -35,7 +36,7 @@ async function getAppData(page: Page) {
   });
 }
 
-test('serves legal drafts and a branded not-found page without authentication', async ({ page }) => {
+test('serves legal pages and a ledger 404 without authentication', async ({ page }) => {
   await page.goto('/login');
   await chooseEnglish(page);
   await expect(page.getByRole('link', { name: 'Privacy Policy', exact: true })).toHaveAttribute(
@@ -49,7 +50,11 @@ test('serves legal drafts and a branded not-found page without authentication', 
 
   await page.goto('/privacy-policy');
   await expect(page.getByRole('heading', { name: 'Privacy Policy', exact: true })).toBeVisible();
-  await expect(page.getByText('Draft — requires legal review')).toBeVisible();
+  await expect(page.getByText(/Last updated:/)).toBeVisible();
+  await expect(page.getByText(/Effective date:/)).toBeVisible();
+  await expect(page.getByText(/Contact: \S+@\S+/)).toBeVisible();
+  await expect(page.getByText(/\[YOUR EMAIL\]/)).toHaveCount(0);
+  await expect(page.getByText('Draft', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Terms of Service', exact: true })).toHaveAttribute(
     'href',
     '/terms-of-service',
@@ -57,14 +62,17 @@ test('serves legal drafts and a branded not-found page without authentication', 
 
   await page.goto('/terms-of-service');
   await expect(page.getByRole('heading', { name: 'Terms of Service', exact: true })).toBeVisible();
-  await expect(page.getByText('Draft — requires legal review')).toBeVisible();
-
+  await expect(page.getByText(/Last updated:/)).toBeVisible();
+  await expect(page.getByText(/Effective date:/)).toBeVisible();
+  await expect(page.getByText('Draft', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Effective date:/)).toBeVisible();
   await page.goto('/a-page-that-does-not-exist');
 
-  await expect(page.getByRole('heading', { name: 'Oops! Page not Found' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "This page doesn't balance", exact: true })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
 
   const dashboardButton = page.getByRole('button', {
-    name: 'Go to Sign In',
+    name: 'Back to sign in',
   });
 
   await expect(dashboardButton).toBeVisible();
@@ -72,47 +80,52 @@ test('serves legal drafts and a branded not-found page without authentication', 
   await dashboardButton.click();
 
   await expect(page).toHaveURL(/\/login$/);
+
+  await page.goto('/setings');
+  await expect(page.getByText('Did you mean...?', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
 });
 
-test('scrambles only routed page content for in-app links and browser history', async ({ page }) => {
-  await page.goto('/privacy-policy');
-  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(0);
+test('blocks registration until the age and terms checkbox is checked', async ({ page }) => {
+  await page.goto('/register');
+  await chooseEnglish(page);
+  await page.getByLabel('Display name').fill('Consent User');
+  await page.getByLabel('Email').fill(`consent-${randomUUID()}@endorfin.test`);
+  await page.getByLabel('Password').fill('Consent-Password-2026');
 
+  const createButton = page.getByRole('button', { name: 'Create account', exact: true });
+  await expect(createButton).toBeDisabled();
+  await page.getByRole('checkbox').check();
+  await expect(createButton).toBeEnabled();
+});
+
+test('shows a neutral unavailable variant for invalid statement links', async ({ page }) => {
+  await page.goto('/statement/invalid-token');
+  await expect(page.getByRole('heading', { name: "This link isn't available", exact: true })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+});
+
+test('uses ledger navigation without text scrambling and supports browser history', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/privacy-policy');
   await page.getByRole('link', { name: 'Terms of Service', exact: true }).click();
   await expect(page).toHaveURL(/\/terms-of-service$/);
   await expect(page.getByRole('heading', { name: 'Terms of Service', exact: true })).toBeVisible();
-  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(1);
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const source = document.querySelector('.route-scramble-content');
-        const overlay = document.querySelector('.route-scramble-overlay-active');
-        const actualHeading = source?.querySelector('h1')?.textContent?.trim();
-        const scrambledHeading = overlay?.querySelector('h1')?.textContent?.trim();
-        return actualHeading === 'Terms of Service' && !!scrambledHeading && scrambledHeading !== actualHeading;
-      }),
-    )
-    .toBe(true);
+  await expect(page.locator('[data-navigation-pending="true"]')).toHaveCount(0);
 
   await page.goBack();
   await expect(page).toHaveURL(/\/privacy-policy$/);
   await expect(page.getByRole('heading', { name: 'Privacy Policy', exact: true })).toBeVisible();
-  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(1);
-
-  await page.goForward();
-  await expect(page).toHaveURL(/\/terms-of-service$/);
-  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(1);
-  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(0, { timeout: 2_000 });
 });
 
-test('skips the page text scramble when reduced motion is enabled', async ({ page }) => {
+test('skips route movement when reduced motion is enabled', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/privacy-policy');
   await page.getByRole('link', { name: 'Terms of Service', exact: true }).click();
 
   await expect(page).toHaveURL(/\/terms-of-service$/);
   await expect(page.getByRole('heading', { name: 'Terms of Service', exact: true })).toBeVisible();
-  await expect(page.locator('.route-scramble-overlay-active')).toHaveCount(0);
+  await expect(page.locator('.ledger-rule-holding')).toHaveCount(0);
 });
 
 test('keeps the branded session loader visible until authentication resolves', async ({ page }) => {
@@ -128,7 +141,7 @@ test('keeps the branded session loader visible until authentication resolves', a
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
   const loader = page.getByRole('status', { name: 'Checking your session…' });
   await expect(loader).toBeVisible();
-  await expect(page.locator('.animate-spin')).toBeVisible();
+  await expect(page.locator('.balance-scale')).toBeVisible();
 
   releaseAuthRequest();
   await expect(loader).toHaveCount(0);
@@ -352,7 +365,7 @@ test('prefetches route chunks for offline navigation and handles an uncached pag
   await expect
     .poll(() =>
       page.evaluate(async () => {
-        const cache = await caches.open('endorfin-v1');
+        const cache = await caches.open('endorfin-v2');
         const paths = (await cache.keys()).map((request) => new URL(request.url).pathname);
         return [
           'DashboardPage',
@@ -376,7 +389,7 @@ test('prefetches route chunks for offline navigation and handles an uncached pag
   await expect(offlinePage.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await offlinePage.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await offlinePage.evaluate(async () => {
-    const cache = await caches.open('endorfin-v1');
+    const cache = await caches.open('endorfin-v2');
     const settingsChunk = (await cache.keys()).find((request) =>
       new URL(request.url).pathname.includes('/SettingsPage-'),
     );

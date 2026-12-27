@@ -97,6 +97,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>,
 );
 
+window.requestAnimationFrame(() => {
+  document.getElementById('boot-splash')?.remove();
+});
+
 const googleFonts = document.getElementById('google-fonts');
 if (googleFonts instanceof HTMLLinkElement) {
   const activateGoogleFonts = () => {

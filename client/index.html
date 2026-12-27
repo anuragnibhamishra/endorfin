@@ -29,6 +29,62 @@
   </head>
 
   <body>
+    <div
+      id="boot-splash"
+      role="status"
+      aria-label="Loading EndorFin"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0a0a0a;
+        color: #f5f5f5;
+        font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      "
+    >
+      <div style="display: flex; flex-direction: column; align-items: center" aria-hidden="true">
+        <svg
+          width="180"
+          height="140"
+          viewBox="0 0 180 140"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M90 26V116M55 116H125M90 26L28 48M90 26L152 48M28 48L18 76M152 48L162 76M18 76H58M122 76H162M18 76Q38 90 58 76M122 76Q142 90 162 76"
+            stroke-width="2"
+          />
+          <circle cx="90" cy="26" r="5" fill="currentColor" stroke="none" />
+          <g fill="#db2777" stroke="none">
+            <circle cx="30" cy="64" r="4" />
+            <circle cx="39" cy="64" r="4" />
+            <circle cx="141" cy="64" r="4" />
+            <circle cx="150" cy="64" r="4" />
+          </g>
+        </svg>
+        <span style="margin-top: 20px; font-size: 16px; font-weight: 600"
+          >Endor<span style="color: #f472b6">Fin</span></span
+        >
+      </div>
+      <style>
+        @media (prefers-color-scheme: light) {
+          #boot-splash {
+            background: #fafafa !important;
+            color: #171717 !important;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          #boot-splash * {
+            animation: none !important;
+          }
+        }
+      </style>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

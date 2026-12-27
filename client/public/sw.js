@@ -1,5 +1,5 @@
 // Minimal offline support: network first, fall back to the cache.
-const CACHE = 'endorfin-v1';
+const CACHE = 'endorfin-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 

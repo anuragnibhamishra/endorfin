@@ -58,6 +58,12 @@ html.dark {
   body {
     @apply overflow-x-clip bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
   }
+  main {
+    position: relative;
+  }
+  h1[tabindex='-1']:focus {
+    outline: none;
+  }
   ::selection {
     @apply bg-pink-500/30;
   }
@@ -165,44 +171,299 @@ input[type='number']::-webkit-outer-spin-button {
   }
 }
 
-.route-scramble-container {
+.ledger-rule {
+  position: absolute;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: #db2777;
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 200ms ease-out,
+    opacity 200ms ease-out;
+}
+
+.ledger-rule-holding {
+  transform: scaleX(0.8);
+  opacity: 1;
+}
+
+.ledger-rule-complete {
+  transform: scaleX(1);
+  opacity: 0;
+}
+
+.route-post-wrapper {
   position: relative;
 }
 
-.route-scramble-content-hidden,
-.route-scramble-content-hidden :not(input):not(textarea):not(select):not(option):not([contenteditable='true']) {
-  color: transparent !important;
-  -webkit-text-fill-color: transparent !important;
-  text-decoration-color: transparent !important;
+@keyframes route-post-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.route-scramble-overlay {
-  position: absolute;
-  z-index: 1;
+.route-post-wrapper.route-root > [data-route-block],
+.route-post-wrapper.route-root > article,
+.route-post-wrapper.route-root > section,
+.route-post-wrapper.route-root > header,
+.route-post-wrapper.route-root > div {
+  animation: route-post-in 240ms ease-out both;
+  animation-delay: calc(var(--post-index, 0) * 30ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ledger-rule,
+  .route-post-wrapper.route-root > [data-route-block],
+  .route-post-wrapper.route-root > article,
+  .route-post-wrapper.route-root > section,
+  .route-post-wrapper.route-root > header,
+  .route-post-wrapper.route-root > div {
+    animation: none;
+    transition: none;
+  }
+}
+
+.balance-loading {
+  position: fixed;
+  z-index: 40;
   inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  background: #fafafa;
+  padding: 1.25rem;
+  color: #171717;
 }
 
-.route-scramble-overlay-active {
-  visibility: visible;
+.dark .balance-loading {
+  background: #0a0a0a;
+  color: #f5f5f5;
 }
 
-.route-scramble-snapshot {
-  width: 100%;
+.balance-loading-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 32rem;
 }
 
-.route-scramble-snapshot input,
-.route-scramble-snapshot textarea,
-.route-scramble-snapshot select,
-.route-scramble-snapshot [contenteditable='true'],
-.route-scramble-snapshot canvas {
-  visibility: hidden !important;
+.balance-scale {
+  width: 180px;
+  height: 140px;
+  overflow: visible;
 }
 
-.route-scramble-content-hidden input,
-.route-scramble-content-hidden textarea,
-.route-scramble-content-hidden select {
-  -webkit-text-fill-color: currentColor;
+.balance-beam {
+  transform-origin: 90px 26px;
+  animation: balance-sway 1800ms ease-in-out infinite;
+}
+
+.balance-coins circle {
+  transform-origin: center;
+  animation: coin-drop 1800ms ease-out infinite;
+}
+
+.balance-coins circle:nth-child(2) {
+  animation-delay: 300ms;
+}
+
+.balance-coins circle:nth-child(3) {
+  animation-delay: 600ms;
+}
+
+.balance-coins circle:nth-child(4) {
+  animation-delay: 900ms;
+}
+
+.balance-tick {
+  opacity: 0;
+}
+
+.balance-loading-ready {
+  animation: balance-screen-out 200ms ease-out 180ms both;
+}
+
+.balance-loading-ready .balance-beam,
+.balance-loading-ready .balance-coins circle {
+  animation: balance-level 240ms ease-out forwards;
+}
+
+.balance-loading-ready .balance-tick {
+  opacity: 1;
+  transform-origin: center;
+  animation: balance-tick-in 200ms ease-out both;
+}
+
+.balance-status {
+  min-height: 1.5rem;
+  margin-top: 0.75rem;
+  color: #525252;
+  font-size: 0.875rem;
+  animation: status-crossfade 150ms ease-out;
+}
+
+.dark .balance-status {
+  color: #d4d4d4;
+}
+
+.balance-retry {
+  min-height: 40px;
+  margin-top: 1rem;
+  border: 1px solid #db2777;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: #be185d;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+}
+
+.dark .balance-retry {
+  color: #f9a8d4;
+}
+
+@keyframes balance-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes coin-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  35% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes balance-level {
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes balance-tick-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes status-crossfade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes balance-screen-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balance-beam,
+  .balance-coins circle,
+  .balance-loading-ready,
+  .balance-loading-ready .balance-beam,
+  .balance-loading-ready .balance-coins circle,
+  .balance-loading-ready .balance-tick,
+  .balance-status {
+    animation: none;
+  }
+}
+
+.ledger-unreconciled {
+  position: absolute;
+  right: 1rem;
+  top: 1.25rem;
+  border: 2px solid #db2777;
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.55rem;
+  color: #be185d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  transform: rotate(-8deg);
+  animation: stamp-in 350ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.dark .ledger-unreconciled {
+  color: #f9a8d4;
+}
+
+.ledger-primary,
+.ledger-secondary {
+  min-height: 44px;
+  border-radius: 0.375rem;
+  padding: 0.65rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ledger-primary {
+  border: 1px solid #db2777;
+  background: #db2777;
+  color: #fff;
+}
+
+.ledger-secondary {
+  border: 1px solid #d4d4d4;
+  background: transparent;
+  color: #404040;
+}
+
+.dark .ledger-secondary {
+  border-color: #525252;
+  color: #d4d4d4;
+}
+
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    transform: rotate(-8deg) scale(1.3);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ledger-unreconciled {
+    animation: none;
+  }
 }
