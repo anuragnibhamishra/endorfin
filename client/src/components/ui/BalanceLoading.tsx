@@ -1,7 +1,28 @@
 import { useEffect, useState } from 'react';
 import { LOADER_COLD_START_MS, LOADER_DELAY_MS, LOADER_RETRY_MS } from '../../lib/loadingTimings';
 
-const STATUS_LINES = ['Opening your books', 'Counting every paise', 'Balancing receivables and payables'];
+const STATUS_LINES = [
+  'Opening your books',
+  'Counting every paise',
+  'Balancing receivables and payables',
+  'Crunching the numbers',
+  'Reconciliating your accounts',
+  'Organizing your transactions',
+  'Fetching your latest entries',
+  'Checking your cash flow',
+  'Calculating your balances',
+  'Reviewing your ledger',
+  'Connecting the financial dots',
+  'Making sense of your numbers',
+  'Keeping your books in check',
+  'Tracking every rupee',
+  'Sorting your debits and credits',
+  'Updating your financial records',
+  'Putting your finances in order',
+  'Preparing your financial snapshot',
+  'Almost done with the numbers',
+  'Getting everything in balance',
+];
 
 export function BalanceLoading({
   ready = false,
